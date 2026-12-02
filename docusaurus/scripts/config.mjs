@@ -16,6 +16,13 @@ export function getConfig(env = process.env) {
   if (!['https:', 'http:'].includes(url.protocol) || url.origin !== result.url) throw Error('DOCS_URL must be an HTTP(S) origin without a trailing slash');
   if (!/^[\w-]+$/.test(result.paths.rawMount)) throw Error('rawMount must be a single safe path segment');
   if (!/^[\w.-]+\.json$/.test(result.paths.deploymentManifest)) throw Error('deploymentManifest must be a JSON filename');
+  const llms = result.llms ?? {};
+  for (const name of [llms.index, llms.full]) {
+    if (!/^[\w.-]+\.txt$/.test(name ?? '')) throw Error('llms index and full names must be plain .txt filenames');
+  }
+  if (llms.index === llms.full || [llms.index, llms.full].includes(result.search.indexFilename)) throw Error('llms filenames must be distinct from each other and from the search index');
+  if (!Number.isInteger(llms.descriptionLength) || llms.descriptionLength < 40) throw Error('llms descriptionLength must be an integer of at least 40');
+
   const studio = new URL(result.studio.editUrl);
   if (studio.protocol !== 'https:' || !studio.pathname.endsWith('/')) throw Error('Studio must use an HTTPS edit endpoint ending in /');
   const bundle = result.studio.bundle;

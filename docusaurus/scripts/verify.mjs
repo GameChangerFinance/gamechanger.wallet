@@ -45,6 +45,12 @@ export async function main() {
   }
   await fs.access(path.join(feature, 'build', config.search.indexFilename));
   await fs.access(path.join(feature, 'build', '.nojekyll'));
+  const index = await fs.readFile(path.join(feature, 'build', config.llms.index), 'utf8');
+  const full = await fs.readFile(path.join(feature, 'build', config.llms.full), 'utf8');
+  for (const doc of Object.values(routes)) {
+    if (!index.includes(`](${config.url + doc.url})`)) throw Error(`llms index omits ${doc.source}`);
+    if (!full.includes(`<!-- page: ${doc.source} -->`)) throw Error(`llms full text omits ${doc.source}`);
+  }
   if (config.features.studio && config.studio.bundle.enabled) {
     const studio = await inside(feature, `build/${config.studio.bundle.mount}/index.html`);
     await verifyLocalReferences(await fs.readFile(studio, 'utf8'), 'Studio', config, feature);
