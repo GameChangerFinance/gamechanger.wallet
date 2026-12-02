@@ -74,6 +74,7 @@ export default {
       '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
       '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wasm': 'application/wasm' } },
   search: { limit: 12, excerptLength: 220, indexFilename: 'search-index.json' },
+  llms: { index: 'llms.txt', full: 'llms-full.txt', descriptionLength: 240 },
   labels: {
     options: 'Options', search: 'Search documentation',
     runWallet: 'Run in Wallet…', runTestnetWallet: 'Run in Testnet Wallet…', openIDE: 'Open in IDE…', fullIDE: 'Open full IDE', closeStudio: 'Close',
