@@ -335,7 +335,9 @@ around a renderer problem by rewriting the canonical docs or disabling validatio
 
 With `features.ai` enabled, every doc page renders an **Open in Claude** control
 beside its title, plus a menu with Open in ChatGPT, Connect to Cursor, Connect to
-VS Code, Copy MCP server URL, Copy page as Markdown and View as Markdown.
+VS Code, Copy MCP Server, Copy page and View as Markdown. Each row carries the
+product's own mark and a one-line explanation of what it does; marks come from
+simple-icons (CC0) and the rest of the icons are inline strokes.
 
 `src/components/AIButton.jsx` portals the control into the page's Markdown header
 and reuses the reader button and `<dialog>` styles, so no second design system is
