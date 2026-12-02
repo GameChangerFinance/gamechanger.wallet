@@ -72,3 +72,22 @@ html[data-theme='dark'] {
 .runnable-button:hover { filter: brightness(1.15); color: white; }
 .wallet-qr { display: block; width: min(100%, 360px); height: auto; margin: 0 auto 1.2rem; background: white; }
 .wallet-qr-footer { margin-top: 1rem; font-size: .8rem; overflow-wrap: anywhere; }
+.theme-doc-markdown > header { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem 1.5rem; }
+.theme-doc-markdown > header > h1 { flex: 1 1 auto; min-width: 0; }
+.ai-actions { display: inline-flex; flex: 0 0 auto; margin-left: auto; font-size: .85rem; line-height: 1.4; letter-spacing: 0; }
+.ai-actions .reader-button { display: inline-flex; align-items: center; gap: .4rem; }
+.ai-primary { border-radius: 8px 0 0 8px; border-right-width: 0; border-color: color-mix(in srgb, var(--ifm-color-primary) 55%, var(--reader-border)); color: var(--ifm-color-primary); font-weight: 650; }
+.ai-primary:hover { background: color-mix(in srgb, var(--ifm-color-primary) 12%, var(--reader-surface)); color: var(--ifm-color-primary); }
+.ai-toggle { border-radius: 0 8px 8px 0; padding-inline: .38rem; }
+.ai-actions svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.ai-toggle svg { width: 14px; height: 14px; transition: transform .15s ease; }
+.ai-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.ai-menu { position: fixed; inset: auto; margin: 0; width: 16.5rem; padding: .35rem; border-radius: 12px; }
+.ai-menu::backdrop { background: transparent; }
+.ai-items { list-style: none; margin: 0; padding: 0; }
+.ai-items a, .ai-items button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .5rem .6rem; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; font-size: .84rem; text-align: left; text-decoration: none; cursor: pointer; }
+.ai-items a:hover, .ai-items button:hover { background: color-mix(in srgb, var(--ifm-color-primary) 16%, transparent); color: var(--ifm-color-primary); }
+.ai-items svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.ai-separator { height: 1px; margin: .3rem .25rem; background: var(--reader-border); }
+.ai-status { margin: .35rem .25rem .15rem; color: var(--reader-muted); font-size: .75rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .theme-doc-markdown > header { flex-wrap: wrap; align-items: flex-start; } .ai-menu { width: min(16.5rem, calc(100vw - 1rem)); } }

@@ -29,7 +29,16 @@ export default {
     { label: 'Examples', source: 'examples/README.md' },
     { label: 'API reference', href: 'https://wallet.gamechanger.finance/doc/api/v2/' },
   ],
-  features: { studio: true, search: true, options: true },
+  features: { studio: true, search: true, options: true, ai: true },
+  ai: {
+    claude: 'https://claude.ai/new?q=',
+    chatgpt: 'https://chatgpt.com/?q=',
+    cursor: 'cursor://anysphere.cursor-mcp/install?url=',
+    vscode: 'vscode://rooveterinaryinc.roo-cline/mcp?url=',
+    // Replace with the deployed Worker URL from mcp/README.md; the menu copies it verbatim.
+    mcpServer: 'https://gcscript-docs-mcp.example.workers.dev/mcp',
+    prompt: 'Read this GameChanger Wallet / GCScript documentation page and help me from it: ',
+  },
   titleRules: [{ directory: 'examples', useFilename: true }],
   routeOverrides: { 'RELEASE.md': '/release-notes' },
   sidebarLabelSeparator: ' / ',
@@ -78,5 +87,8 @@ export default {
     options: 'Options', search: 'Search documentation',
     runWallet: 'Run in Wallet…', runTestnetWallet: 'Run in Testnet Wallet…', openIDE: 'Open in IDE…', fullIDE: 'Open full IDE', closeStudio: 'Close',
     original: 'Original source code',
+    aiOpen: 'Open in Claude', aiMore: 'More AI options', aiChatGPT: 'Open in ChatGPT', aiCursor: 'Connect to Cursor',
+    aiVSCode: 'Connect to VS Code', aiCopyMCP: 'Copy MCP server URL', aiCopyMarkdown: 'Copy page as Markdown', aiViewMarkdown: 'View as Markdown',
+    aiCopied: 'Copied to clipboard', aiCopyFailed: 'Copy failed. Select and copy manually:',
   },
 };
