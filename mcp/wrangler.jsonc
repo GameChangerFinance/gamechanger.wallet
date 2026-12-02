@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gcscript-docs-mcp",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-15",
+  "observability": { "enabled": true },
+  "vars": {
+    "SITE_URL": "https://gamechangerfinance.github.io/gamechanger.wallet/"
+  }
+}

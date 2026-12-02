@@ -1,0 +1,15 @@
+{
+  "name": "gcscript-docs-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server for the GCScript DSL and GameChanger Wallet documentation",
+  "scripts": {
+    "dev": "pnpm dlx wrangler@4.170.0 dev",
+    "deploy": "pnpm dlx wrangler@4.170.0 deploy",
+    "test": "node --test test/smoke.mjs"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
+  }
+}
