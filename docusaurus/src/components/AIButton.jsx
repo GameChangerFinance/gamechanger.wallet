@@ -30,6 +30,8 @@ export default function AIButton() {
   const { siteConfig } = useDocusaurusContext();
   const isBrowser = useIsBrowser();
   const dialog = useRef(null);
+  const toggle = useRef(null);
+  const timer = useRef(null);
   const [host, setHost] = useState(null);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('');
@@ -43,10 +45,16 @@ export default function AIButton() {
       document.querySelector('.theme-doc-markdown > header') ?? document.querySelector('.theme-doc-markdown > h1')?.parentElement ?? null));
     return () => window.cancelAnimationFrame(frame);
   }, [isBrowser, metadata.permalink]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   if (!ai) return null;
   const pageURL = siteConfig.url + metadata.permalink;
   const prompt = encodeURIComponent(ai.prompt + pageURL);
   const mcp = encodeURIComponent(ai.mcpServer);
+  const notify = message => {
+    setStatus(message);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setStatus(''), 1800);
+  };
   const close = () => {
     dialog.current?.close();
     setStatus('');
@@ -54,8 +62,10 @@ export default function AIButton() {
   const copy = async (value, shown) => {
     try {
       await navigator.clipboard.writeText(value);
-      setStatus(config.labels.aiCopied);
-    } catch { setStatus(`${config.labels.aiCopyFailed} ${shown}`); }
+      dialog.current?.close();
+      toggle.current?.focus();
+      notify(config.labels.aiCopied);
+    } catch { notify(`${config.labels.aiCopyFailed} ${shown}`); }
   };
   const copyMarkdown = async () => {
     try {
@@ -94,13 +104,14 @@ export default function AIButton() {
   };
   const trigger = <span className="ai-actions">
     <a className="reader-button ai-primary" href={ai.claude + prompt} target="_blank" rel="noopener noreferrer"><Icon name="ai" />{config.labels.aiOpen}</a>
-    <button type="button" className="reader-button ai-toggle" aria-label={config.labels.aiMore} aria-haspopup="dialog" aria-expanded={open} onClick={show}><Icon name="chevron" /></button>
+    <button ref={toggle} type="button" className="reader-button ai-toggle" aria-label={config.labels.aiMore} aria-haspopup="dialog" aria-expanded={open} onClick={show}><Icon name="chevron" /></button>
+    {status ? <span className="ai-toast" role="status">{status}</span> : null}
   </span>;
   const item = (key, { label, icon, href, run }) => <li key={key}>{href
     ? <a href={href} target="_blank" rel="noopener noreferrer" onClick={close}><Icon name={icon} />{label}</a>
     : <button type="button" onClick={run}><Icon name={icon} />{label}</button>}</li>;
   const menu = <dialog ref={dialog} className="reader-dialog ai-menu" aria-label={config.labels.aiMore} onKeyDown={arrow}
-      onClick={event => { if (event.target === dialog.current) close(); }} onClose={() => { setOpen(false); setStatus(''); }}>
+      onClick={event => { if (event.target === dialog.current) close(); }} onClose={() => setOpen(false)}>
     <ul className="ai-items">
       {item('claude', { label: config.labels.aiOpen, icon: 'ai', href: ai.claude + prompt })}
       {item('chatgpt', { label: config.labels.aiChatGPT, icon: 'external', href: ai.chatgpt + prompt })}
@@ -112,7 +123,6 @@ export default function AIButton() {
       {markdownURL ? item('markdown', { label: config.labels.aiCopyMarkdown, icon: 'copy', run: copyMarkdown }) : null}
       {markdownURL ? item('view', { label: config.labels.aiViewMarkdown, icon: 'file', href: markdownURL }) : null}
     </ul>
-    {status ? <p className="ai-status" role="status">{status}</p> : null}
   </dialog>;
   return <>{host ? createPortal(trigger, host) : null}{isBrowser ? createPortal(menu, document.body) : null}</>;
 }
