@@ -16,9 +16,9 @@ const marks = {
 const glyphs = {
   chevron: <path d="m6 9.5 6 6 6-6" />,
   external: <><path d="M7 17 17 7" /><path d="M9 7h8v8" /></>,
-  copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 6.5A2.5 2.5 0 0 0 12.5 4H6a1 1 0 0 0-1 1v9" /></>,
-  page: <><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4" /><path d="M9 13h6M9 17h4" /></>,
-  text: <><path d="M4 6h16M4 12h10M4 18h7" /></>,
+  layers: <><path d="m12 3 8.5 4.6-8.5 4.6L3.5 7.6 12 3Z" /><path d="m3.5 12.3 8.5 4.6 8.5-4.6" /><path d="m3.5 16.6 8.5 4.6 8.5-4.6" /></>,
+  page: <><path d="M14.5 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6.5z" /><path d="M14 3v4h4" /></>,
+  terminal: <><rect x="3" y="4.5" width="18" height="15" rx="2.5" /><path d="m7.5 10.5 2.2 2.2-2.2 2.2" /><path d="M12.5 15.2h4" /></>,
 };
 
 function Mark({ name }) {
@@ -133,9 +133,9 @@ export default function AIButton() {
       {item('chatgpt', { label: config.labels.aiChatGPT, mark: 'chatgpt', href: ai.chatgpt + prompt })}
       {item('cursor', { label: config.labels.aiCursor, note: config.labels.aiCursorNote, mark: 'cursor', href: ai.cursor + mcp })}
       {item('vscode', { label: config.labels.aiVSCode, note: config.labels.aiVSCodeNote, mark: 'vscode', href: ai.vscode + mcp })}
-      {item('mcp', { label: config.labels.aiCopyMCP, note: config.labels.aiCopyMCPNote, icon: 'copy', run: () => copy(ai.mcpServer, ai.mcpServer) })}
+      {item('mcp', { label: config.labels.aiCopyMCP, note: config.labels.aiCopyMCPNote, icon: 'layers', run: () => copy(ai.mcpServer, ai.mcpServer) })}
       {markdownURL ? item('markdown', { label: config.labels.aiCopyMarkdown, note: config.labels.aiCopyMarkdownNote, icon: 'page', run: copyMarkdown }) : null}
-      {markdownURL ? item('view', { label: config.labels.aiViewMarkdown, note: config.labels.aiViewNote, icon: 'text', href: markdownURL }) : null}
+      {markdownURL ? item('view', { label: config.labels.aiViewMarkdown, note: config.labels.aiViewNote, icon: 'terminal', href: markdownURL }) : null}
     </ul>
   </dialog>;
   return <>{host ? createPortal(trigger, host) : null}{isBrowser ? createPortal(menu, document.body) : null}</>;
