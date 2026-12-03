@@ -129,8 +129,8 @@ export default function AIButton() {
   const menu = <dialog ref={dialog} className="reader-dialog ai-menu" aria-label={config.labels.aiMore} onKeyDown={arrow}
       onClick={event => { if (event.target === dialog.current) close(); }} onClose={() => setOpen(false)}>
     <ul className="ai-items">
-      {item('claude', { label: config.labels.aiOpen, mark: 'claude', href: ai.claude + prompt })}
-      {item('chatgpt', { label: config.labels.aiChatGPT, mark: 'chatgpt', href: ai.chatgpt + prompt })}
+      {item('claude', { label: config.labels.aiOpen, note: config.labels.aiClaudeNote, mark: 'claude', href: ai.claude + prompt })}
+      {item('chatgpt', { label: config.labels.aiChatGPT, note: config.labels.aiChatGPTNote, mark: 'chatgpt', href: ai.chatgpt + prompt })}
       {item('cursor', { label: config.labels.aiCursor, note: config.labels.aiCursorNote, mark: 'cursor', href: ai.cursor + mcp })}
       {item('vscode', { label: config.labels.aiVSCode, note: config.labels.aiVSCodeNote, mark: 'vscode', href: ai.vscode + mcp })}
       {item('mcp', { label: config.labels.aiCopyMCP, note: config.labels.aiCopyMCPNote, icon: 'layers', run: () => copy(ai.mcpServer, ai.mcpServer) })}
