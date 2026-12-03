@@ -78,7 +78,7 @@ html[data-theme='dark'] {
 .ai-actions .reader-button { display: inline-flex; align-items: center; gap: .4rem; }
 .ai-primary .ai-logo { width: 17px; height: 17px; }
 .ai-primary { border-radius: 8px 0 0 8px; border-color: color-mix(in srgb, var(--ifm-color-primary) 45%, var(--reader-border)); color: var(--ifm-font-color-base); font-weight: 600; }
-.ai-primary:hover { background: color-mix(in srgb, var(--ifm-color-primary) 10%, var(--reader-surface)); color: var(--ifm-font-color-base); }
+.ai-actions .ai-primary:hover, .ai-actions .ai-primary:focus { background: var(--reader-surface); color: var(--ifm-font-color-base); text-decoration: none; }
 .ai-toggle { border-radius: 0 8px 8px 0; border-left-width: 0; padding-inline: .38rem; }
 .ai-actions svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .ai-logo { fill: currentColor; stroke: none; }

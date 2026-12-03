@@ -26,10 +26,13 @@ export function getConfig(env = process.env) {
   }
   if (result.ai) {
     const ai = result.ai;
-    for (const key of ['claude', 'chatgpt']) if (!/^https:\/\/[^/]+\/\S*\?[a-z]+=$/.test(ai[key] ?? '')) throw Error(`ai.${key} must be an HTTPS prompt URL ending in a query parameter`);
+    for (const key of ['claude', 'chatgpt']) if (!/^https:\/\/[^/\s]+\/\S*\?[^\s]*=$/.test(ai[key] ?? '')) throw Error(`ai.${key} must be an HTTPS prompt URL ending in a query parameter`);
     for (const key of ['cursor', 'vscode']) if (!/^[a-z][\w.+-]*:\/\/[^/\s]+\/\S*=$/.test(ai[key] ?? '')) throw Error(`ai.${key} must be an app-scheme URL ending in a parameter`);
     if (!/^https?:\/\/[^/\s]+/.test(ai.mcpServer ?? '')) throw Error('ai.mcpServer must be an absolute HTTP(S) URL');
-    if (typeof ai.prompt !== 'string' || !ai.prompt.trim()) throw Error('ai.prompt must be a nonempty string');
+    if (typeof ai.prompt !== 'string' || !ai.prompt.includes('{url}')) throw Error('ai.prompt must be a nonempty string containing {url}');
+    if (!Array.isArray(ai.markdownTargets ?? []) || (ai.markdownTargets ?? []).some(name => !['claude', 'chatgpt'].includes(name))) {
+      throw Error('ai.markdownTargets must be a list of chat targets that read the Markdown artifact');
+    }
   }
   return result;
 }

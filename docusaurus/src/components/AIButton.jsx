@@ -59,7 +59,9 @@ export default function AIButton() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   if (!ai) return null;
   const pageURL = siteConfig.url + metadata.permalink;
-  const prompt = encodeURIComponent(ai.prompt + pageURL);
+  // Claude reads the page's Markdown so it answers from the source, not the rendered page.
+  const absolute = value => /^https?:/i.test(value ?? '') ? value : siteConfig.url + value;
+  const prompt = name => encodeURIComponent(ai.prompt.replace('{url}', absolute(ai.markdownTargets?.includes(name) ? (markdownURL ?? pageURL) : pageURL)));
   const mcp = encodeURIComponent(ai.mcpServer);
   const notify = message => {
     setStatus(message);
@@ -114,7 +116,7 @@ export default function AIButton() {
     items[(next + items.length) % items.length]?.focus();
   };
   const trigger = <span className="ai-actions">
-    <a className="reader-button ai-primary" href={ai.claude + prompt} target="_blank" rel="noopener noreferrer"><Mark name="claude" />{config.labels.aiOpen}</a>
+    <a className="reader-button ai-primary" href={ai.claude + prompt('claude')} target="_blank" rel="noopener noreferrer"><Mark name="claude" />{config.labels.aiOpen}</a>
     <button ref={toggle} type="button" className="reader-button ai-toggle" aria-label={config.labels.aiMore} aria-haspopup="dialog" aria-expanded={open} onClick={show}><Icon name="chevron" /></button>
     {status ? <span className="ai-toast" role="status">{status}</span> : null}
   </span>;
@@ -129,8 +131,8 @@ export default function AIButton() {
   const menu = <dialog ref={dialog} className="reader-dialog ai-menu" aria-label={config.labels.aiMore} onKeyDown={arrow}
       onClick={event => { if (event.target === dialog.current) close(); }} onClose={() => setOpen(false)}>
     <ul className="ai-items">
-      {item('claude', { label: config.labels.aiOpen, note: config.labels.aiClaudeNote, mark: 'claude', href: ai.claude + prompt })}
-      {item('chatgpt', { label: config.labels.aiChatGPT, note: config.labels.aiChatGPTNote, mark: 'chatgpt', href: ai.chatgpt + prompt })}
+      {item('claude', { label: config.labels.aiOpen, note: config.labels.aiClaudeNote, mark: 'claude', href: ai.claude + prompt('claude') })}
+      {item('chatgpt', { label: config.labels.aiChatGPT, note: config.labels.aiChatGPTNote, mark: 'chatgpt', href: ai.chatgpt + prompt('chatgpt') })}
       {item('cursor', { label: config.labels.aiCursor, note: config.labels.aiCursorNote, mark: 'cursor', href: ai.cursor + mcp })}
       {item('vscode', { label: config.labels.aiVSCode, note: config.labels.aiVSCodeNote, mark: 'vscode', href: ai.vscode + mcp })}
       {item('mcp', { label: config.labels.aiCopyMCP, note: config.labels.aiCopyMCPNote, icon: 'layers', run: () => copy(ai.mcpServer, ai.mcpServer) })}

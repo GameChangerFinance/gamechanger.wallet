@@ -32,12 +32,14 @@ export default {
   features: { studio: true, search: true, options: true, ai: true },
   ai: {
     claude: 'https://claude.ai/new?q=',
-    chatgpt: 'https://chatgpt.com/?q=',
+    chatgpt: 'https://chat.openai.com/?hints=search&q=',
     cursor: 'cursor://anysphere.cursor-mcp/install?url=',
     vscode: 'vscode://rooveterinaryinc.roo-cline/mcp?url=',
     // Replace with the deployed Worker URL from mcp/README.md; the menu copies it verbatim.
     mcpServer: 'https://gcscript-docs-mcp.example.workers.dev/mcp',
-    prompt: 'Read this GameChanger Wallet / GCScript documentation page and help me from it: ',
+    // Claude reads the Markdown artifact; ChatGPT's search hint takes the page itself.
+    prompt: 'Read from {url} so I can ask questions about it.',
+    markdownTargets: ['claude'],
   },
   titleRules: [{ directory: 'examples', useFilename: true }],
   routeOverrides: { 'RELEASE.md': '/release-notes' },
