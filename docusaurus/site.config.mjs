@@ -29,7 +29,18 @@ export default {
     { label: 'Examples', source: 'examples/README.md' },
     { label: 'API reference', href: 'https://wallet.gamechanger.finance/doc/api/v2/' },
   ],
-  features: { studio: true, search: true, options: true },
+  features: { studio: true, search: true, options: true, ai: true },
+  ai: {
+    claude: 'https://claude.ai/new?q=',
+    chatgpt: 'https://chat.openai.com/?hints=search&q=',
+    cursor: 'cursor://anysphere.cursor-mcp/install?url=',
+    vscode: 'vscode://rooveterinaryinc.roo-cline/mcp?url=',
+    // Replace with the deployed Worker URL from mcp/README.md; the menu copies it verbatim.
+    mcpServer: 'https://gcscript-docs-mcp.example.workers.dev/mcp',
+    // Claude reads the Markdown artifact; ChatGPT's search hint takes the page itself.
+    prompt: 'Read from {url} so I can ask questions about it.',
+    markdownTargets: ['claude'],
+  },
   titleRules: [{ directory: 'examples', useFilename: true }],
   routeOverrides: { 'RELEASE.md': '/release-notes' },
   sidebarLabelSeparator: ' / ',
@@ -78,5 +89,13 @@ export default {
     options: 'Options', search: 'Search documentation',
     runWallet: 'Run in Wallet…', runTestnetWallet: 'Run in Testnet Wallet…', openIDE: 'Open in IDE…', fullIDE: 'Open full IDE', closeStudio: 'Close',
     original: 'Original source code',
+    aiOpen: 'Open in Claude', aiMore: 'More AI options',
+    aiClaudeNote: 'Ask questions about this page', aiChatGPT: 'Open in ChatGPT', aiChatGPTNote: 'Ask questions about this page',
+    aiCursor: 'Connect to Cursor', aiCursorNote: 'Install the MCP server on Cursor',
+    aiVSCode: 'Connect to VS Code', aiVSCodeNote: 'Install the MCP server on VS Code',
+    aiCopyMCP: 'Copy MCP Server', aiCopyMCPNote: 'Copy the MCP server URL to clipboard',
+    aiCopyMarkdown: 'Copy page', aiCopyMarkdownNote: 'Copy this page as Markdown for LLMs',
+    aiViewMarkdown: 'View as Markdown', aiViewNote: 'View this page as plain text',
+    aiCopied: 'Copied to clipboard', aiCopyFailed: 'Copy failed. Select and copy manually:',
   },
 };

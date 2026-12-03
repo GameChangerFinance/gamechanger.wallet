@@ -331,6 +331,27 @@ search, examples, original file links and direct subpath routes. Verify that
 canonical files and existing deployment settings remain unchanged. Never work
 around a renderer problem by rewriting the canonical docs or disabling validation.
 
+## Per-page AI actions
+
+With `features.ai` enabled, every doc page renders an **Open in Claude** control
+beside its title, plus a menu with Open in ChatGPT, Connect to Cursor, Connect to
+VS Code, Copy MCP Server, Copy page and View as Markdown. Each row carries the
+product's own mark and a one-line explanation of what it does; marks come from
+simple-icons (CC0) and the rest of the icons are inline strokes.
+
+`src/components/AIButton.jsx` portals the control into the page's Markdown header
+and reuses the reader button and `<dialog>` styles, so no second design system is
+introduced. Remove the `ai` section, or set `features.ai: false`, and the button
+renders nothing.
+
+All destinations come from `site.config.mjs`: `ai.claude` and `ai.chatgpt` are
+prompt URL prefixes followed by `ai.prompt` and the page URL, `ai.cursor` and
+`ai.vscode` are deep-link prefixes followed by the encoded `ai.mcpServer`, and
+`scripts/config.mjs` validates each prefix. The Markdown actions point at the
+page's canonical file under the `original/` artifact mount, resolved from the
+page's edit link, so nothing extra is shipped to the browser. `ai.mcpServer`
+remains a placeholder until the Worker in `mcp/` is deployed.
+
 ## Runnable links
 
 Wallet UDC links render as green **Run in Wallet…** buttons beside blue

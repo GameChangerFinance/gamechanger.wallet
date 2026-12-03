@@ -29,8 +29,9 @@ export default {
       path: config.paths.generated + '/docs',
       routeBasePath: '/',
       sidebarPath: './' + config.paths.generated + '/sidebars.json',
-      editUrl: ({ docId }) => {
-        const route = Object.values(routes).find(doc => doc.id === docId);
+      editUrl: ({ docPath }) => {
+        // Docusaurus passes the generated path, not the doc id; map it to the canonical source.
+        const route = Object.values(routes).find(doc => doc.id === path.basename(docPath, '.md'));
         return `${config.repository}/blob/${config.sourceBranch}/${route?.source ?? ''}`;
       },
       rehypePlugins: [sanitizeMarkdown],
