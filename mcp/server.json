@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gamechangerfinance/gcscript-dsl-mcp",
+  "version": "1.0.0",
+  "title": "GCScript DSL MCP",
+  "description": "Explore the GCScript DSL, GameChanger Wallet integrations, Cardano examples, and official skills.",
+  "websiteUrl": "https://gamechangerfinance.github.io/gamechanger.wallet/",
+  "repository": {
+    "url": "https://github.com/GameChangerFinance/gamechanger.wallet",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://gamechangerfinance.github.io/gamechanger.wallet/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ]
+}

@@ -5,15 +5,17 @@ import { fileURLToPath } from 'node:url';
 import plugin, { LocalSearchIndexer } from 'docusaurus-plugin-mcp-server';
 import { inside } from '../docusaurus/scripts/paths.mjs';
 import { scriptMetadata } from '../docusaurus/scripts/core.mjs';
+import { loadOfficialSkills } from './official-skill.mjs';
+import branding from './server.json' with { type: 'json' };
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(project, 'docusaurus');
 const feature = path.join(project, 'mcp');
-const serverName = 'gcscript-docs';
+const serverName = branding.name.split('/').at(-1);
 const encodePath = value => value.split('/').map(encodeURIComponent).join('/');
 const readJSON = async filename => JSON.parse(await fs.readFile(filename, 'utf8'));
 
-export async function main(revision = process.env.GITHUB_SHA ?? 'local') {
+export async function main(revision = process.env.GITHUB_SHA ?? 'local', skillCheckout = process.env.MCP_SKILL_SOURCE) {
   if (revision !== 'local' && !/^[a-f0-9]{40}$/.test(revision)) throw Error('Expected a Git revision');
   const deployment = await readJSON(path.join(docs, 'build/documentation-build.json'));
   const config = await readJSON(path.join(docs, '.generated/site-config.json'));
@@ -35,6 +37,7 @@ export async function main(revision = process.env.GITHUB_SHA ?? 'local') {
     const extractor = plugin({ siteDir: docs, siteConfig: config }, {
       server: { name: serverName, version: revision },
       mdxComponents: false,
+      indexers: [],
       skills: false,
       minContentLength: 1,
       contentSelectors: ['.theme-doc-markdown'],
@@ -42,6 +45,12 @@ export async function main(revision = process.env.GITHUB_SHA ?? 'local') {
     });
     await extractor.postBuild({ outDir: scratch });
     const artifact = await readJSON(path.join(scratch, 'mcp/bundle.json'));
+    if (skillCheckout || process.env.MCP_FETCH_SKILLS === 'true') {
+      const { skills, sources } = await loadOfficialSkills(scratch, skillCheckout);
+      artifact.skills = skills;
+      artifact.extras = { ...artifact.extras, 'skill-sources.json': sources };
+      for (const { repository, revision } of sources) console.log('Packaged ' + repository + ' at ' + revision);
+    }
     if (Object.keys(artifact.docs).length !== routes.length) {
       throw Error('MCP extraction did not cover every documentation route');
     }

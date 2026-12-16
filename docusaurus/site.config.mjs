@@ -75,10 +75,23 @@ export default {
       '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
       '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wasm': 'application/wasm' } },
   search: { limit: 12, excerptLength: 220, indexFilename: 'search-index.json' },
+  ai: {
+    claude: 'https://claude.ai/new?q=',
+    chatgpt: 'https://chatgpt.com/?hints=search&q=',
+    prompt: 'Read from {url} so I can ask questions about it.',
+  },
+  mcp: { name: 'gcscript-dsl-mcp', endpoint: null },
   llms: { index: 'llms.txt', full: 'llms-full.txt', descriptionLength: 240 },
   labels: {
     options: 'Options', search: 'Search documentation',
     runWallet: 'Run in Wallet…', runTestnetWallet: 'Run in Testnet Wallet…', openIDE: 'Open in IDE…', fullIDE: 'Open full IDE', closeStudio: 'Close',
     original: 'Original source code',
+    aiOpen: 'Open in Claude', aiMore: 'More AI options',
+    aiClaudeNote: 'Ask questions about this page', aiChatGPT: 'ChatGPT', aiChatGPTNote: 'Ask questions about this page',
+    aiCursor: 'Cursor', aiCursorNote: 'Install the MCP server on Cursor',
+    aiCopyMCP: 'Copy MCP Server', aiCopyMCPNote: 'Copy the MCP server URL to clipboard',
+    aiCopyMarkdown: 'Copy page', aiCopyMarkdownNote: 'Copy this page as Markdown for LLMs',
+    aiViewMarkdown: 'View as Markdown', aiViewNote: 'View this page as plain text',
+    aiCopied: 'Copied to clipboard', aiCopyFailed: 'Copy failed. Select and copy manually:',
   },
 };

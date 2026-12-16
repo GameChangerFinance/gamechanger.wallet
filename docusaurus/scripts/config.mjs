@@ -16,6 +16,14 @@ export function getConfig(env = process.env) {
   if (!['https:', 'http:'].includes(url.protocol) || url.origin !== result.url) throw Error('DOCS_URL must be an HTTP(S) origin without a trailing slash');
   if (!/^[\w-]+$/.test(result.paths.rawMount)) throw Error('rawMount must be a single safe path segment');
   if (!/^[\w.-]+\.json$/.test(result.paths.deploymentManifest)) throw Error('deploymentManifest must be a JSON filename');
+  const endpoint = env.DOCS_MCP_URL || result.mcp?.endpoint;
+  if (endpoint) {
+    const url = new URL(endpoint);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+      throw Error('DOCS_MCP_URL must be an HTTPS endpoint without credentials, a query, or a fragment');
+    }
+    result.mcp.endpoint = url.href;
+  }
   const llms = result.llms ?? {};
   for (const name of [llms.index, llms.full]) {
     if (!/^[\w.-]+\.txt$/.test(name ?? '')) throw Error('llms index and full names must be plain .txt filenames');

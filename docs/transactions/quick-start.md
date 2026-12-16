@@ -13,7 +13,7 @@ Fair enough. Let's say you want to make someone send coins to Alice and Bob on a
 Let's create a payment request on user's wallets, anyone "connecting" or running this example will be reviewing and signing a P2P (Peer-to-Peer) testnet transaction with a payment to Alice and Bob. 
 
 
-## The GCScript code (JSON):
+## The GCScript code (JSONC):
 
 ```js
 {
@@ -54,9 +54,12 @@ Let's create a payment request on user's wallets, anyone "connecting" or running
                 "{get('cache.build.txHex')}"
             ]
         },
-        // submitting the transaction to a Cardano Node, for going on-chain
+        // UX: In production, use `noWait` and check confirmation by transaction hash
+        // through a Cardano API in your app so users can leave the wallet sooner.
+        // Waiting in the wallet can be useful during development.
         "submit":{
             "type": "submitTxs",
+            "mode": "noWait",
             "txs": "{get('cache.sign')}"
         }
     }
@@ -64,7 +67,7 @@ Let's create a payment request on user's wallets, anyone "connecting" or running
 
 ```
 
-<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod" target="_blank" onclick="window.open(this.href, 'dapp connection', 'width=400,height=600'); return false;" style="text-decoration:none; outline:none;">
+<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod" target="_blank" onclick="window.open(this.href, 'dapp connection', 'width=400,height=600'); return false;" style="text-decoration:none; outline:none;">
  <img src="../img/btn/run-preprod.png" alt="Run on Cardano Pre-Production Testnet" style="border:none;">
 </a>
 
@@ -78,7 +81,7 @@ Let's create a payment request on user's wallets, anyone "connecting" or running
 Now this code can be statically or programmatically packed as a URL like this using [Playground IDE](https://wallet.gamechanger.finance/playground?networkTag=preprod), our [NPM Library and CLI](https://www.npmjs.com/package/@gamechanger-finance/gc) or the programming language of choice. For the current single-domain wallet format and Network Router conventions, see [URL Patterns](../universal-dapp-connector/url-patterns.md):
 
 ```
-https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod
+https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod
 ```
 
 Then you can 
@@ -109,13 +112,13 @@ Let's explore some integrations and techniques to encode/compress GCScript into 
 ## 🔵 URL Statically embedded on HTML websites
 
 ```html
-<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod"> Click here to send a payment to Alice and Bob </a>
+<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod"> Click here to send a payment to Alice and Bob </a>
 ```
 
 <details>
 <summary>🎮 Try it online:</summary>
 
-<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod"> Click here to send a payment to Alice and Bob </a>
+<a href="https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod"> Click here to send a payment to Alice and Bob </a>
 
 </details>
 
@@ -123,13 +126,13 @@ Let's explore some integrations and techniques to encode/compress GCScript into 
 ## 🔵 URL Statically embedded on markdown
 
 ```md
-[Click here to sent a payment to Alice and Bob](https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod)
+[Click here to sent a payment to Alice and Bob](https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod)
 ```
 
 <details>
   <summary>🎮 Try it online:</summary>
 
-[Click here to sent a payment to Alice and Bob](https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAAAA6WRwW7DIAyG34VLN6mq1rRV0j7Bdpl26G2qJkqcBASUxNCGRrz7gHXVdthpXLB_4--3zESsN0B2BNnAjSVzMjhNdhM5Oi7rFNzqOd-P8YEdk3xy1jiLZPc-EVrXA2CMc_RhAe3yPJwL5dlKwKYvm7HRVIhWrHvtdVebqhjQSy0KqSpPLxYvlzbekU4R4YY1J8mZf6kzl37XXqmCu9I7qi23PgrLp3xIOIT5XyOZtej1tmza0jHVGdSsUVXZsXbVlVVF5bUx1CjYei-27Cy7Yn3910ib-0iHEOYEeat_rDSl-xFjTw2Wcgn1GwyKI_KTjnYNlQhp3cmaTC3YhxmjrINF_ouFHZ9hnD0Gckhod1Tc_oRn4QufEb8IyTq1hhA-ARyKZuYCAgAA?networkTag=preprod)
+[Click here to sent a payment to Alice and Bob](https://wallet.gamechanger.finance/api/2/run/1-H4sIAAAAAAACA6WRwW7DIAyG34VLNymq1rRV0jzBdpl2qLTDVE0USAICQmJoQyPefZB1VXfYaVxs_7Y_W2ZC1huGKgRk4MaiDA1Oo2pCR8clTc41P8f7MRbYMcmds8ZZQNXHhDClA4Poz96nZWBXp-GUK0_Wgm37oh5rjYVoxKbXXrfUlPkAXmqRS1V6fLZwPjfRRjoGYFes6SQn_oXOXPyTe8WK3ZTeYW259VFYPc0PhUPI_lrJbESvd0XdFI6o1oAmtSqLljTrtihLLC-1wUaxnfdiR06yzTeXf620va10CCFDwBt9d9IU7keIPZRZzCWjb2xQHIB3Oo6rsQSWzp1Go6lh9mFBMGnZcv6LpR2f2bh4DOiQ0O6ouL2Hz8I3fkb8IqTRqTVDqqOpXHfvOPaHEL4AL_3ueRICAAA?networkTag=preprod)
 
 </details>
 

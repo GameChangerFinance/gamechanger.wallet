@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gcscript-docs-mcp",
+  "name": "gcscript-dsl-mcp",
   "main": "index.mjs",
   "compatibility_date": "2026-11-15",
   "observability": { "enabled": true },
@@ -9,7 +9,7 @@
   ],
   "env": {
     "staging": {
-      "name": "gcscript-docs-mcp-staging",
+      "name": "gcscript-dsl-mcp-staging",
       "ratelimits": [
         { "name": "MCP_RATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
       ]

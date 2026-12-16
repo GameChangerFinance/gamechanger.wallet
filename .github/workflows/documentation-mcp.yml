@@ -33,6 +33,8 @@ jobs:
         working-directory: mcp
       - run: corepack pnpm build
         working-directory: mcp
+        env:
+          MCP_FETCH_SKILLS: 'true'
       - run: corepack pnpm test
         working-directory: mcp
       - uses: actions/upload-artifact@v4
@@ -64,7 +66,7 @@ jobs:
         working-directory: mcp
       - name: Verify artifact revision
         working-directory: mcp
-        run: node --input-type=module -e 'import bundle from "./.generated/bundle.json" with { type:"json" }; if (bundle.manifest.version !== process.env.GITHUB_SHA) throw Error("MCP artifact revision does not match this push");'
+        run: node --input-type=module -e 'import bundle from "./.generated/bundle.json" with { type:"json" }; if (bundle.manifest.version !== process.env.GITHUB_SHA) throw Error("MCP artifact revision does not match this push"); const sources = bundle.extras?.["skill-sources.json"]; if (!sources?.length || sources.length !== bundle.skills?.skills.length || sources.some(source => !/^[a-f0-9]{40}$/.test(source.revision))) throw Error("MCP artifact is missing a skill revision");'
       - name: Deploy MCP snapshot
         working-directory: mcp
         env:

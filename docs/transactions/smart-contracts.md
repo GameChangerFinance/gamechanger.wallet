@@ -523,8 +523,6 @@ Here is a [dapp](https://github.com/GameChangerFinance/cardano-gc-helios-dapp) u
  
 ## Debugging using node traces
 
-**Cardano Node** can return some user-defined logs or traces for debugging purposes same way you can do a `console.log(...)` on a Javascript environment.
-
 Going back to the previous Helios example, you can add traces by making the validator reject the UTXO consumption by returning `false` while adding some `print(...)` function calls, like this:
 
 
@@ -596,6 +594,9 @@ As you can see your debugging output is contained under the `"traces"` array:
 "But why does the wallet pre-send a transaction draft to the node?"
 
 Because the wallet sends a transaction draft to let the node calculate what's called as "execution budget calculation"
+
+> **Sumary:** To debug a Plutus smart contract, inspect the execution traces returned by the Cardano node. These validator logs 
+> serve the same purpose as "`console.log(...)`" in JavaScript.
 
 ## Automatic Execution Budget Calculation
 
