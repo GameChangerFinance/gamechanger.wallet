@@ -3,13 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server for the GCScript DSL and GameChanger Wallet documentation",
+  "engines": { "node": ">=24.12.0" },
+  "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "pnpm dlx wrangler@4.170.0 dev",
-    "deploy": "pnpm dlx wrangler@4.170.0 deploy",
-    "test": "node --test test/smoke.mjs"
+    "build": "node build.mjs",
+    "dev": "wrangler dev --ip 127.0.0.1",
+    "deploy": "wrangler deploy",
+    "test": "node --test --test-isolation=none test/smoke.mjs"
   },
   "dependencies": {
-    "jsonc-parser": "3.3.1"
+    "docusaurus-plugin-mcp-server": "2.7.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
   }
 }

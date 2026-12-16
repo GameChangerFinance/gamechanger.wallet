@@ -51,7 +51,7 @@ test('index link text escapes brackets that would break the entry', () => {
 
 test('site-relative routes are published as absolute URLs', () => {
   const { config: site } = sample();
-  const result = [{ label: 'Guides', entries: [{ title: 'Guide', url: site.baseUrl + 'docs/guide/', description: 'About it' }] }];
+  const result = [{ label: 'Guides', entries: [{ title: 'Guide', url: site.baseUrl + 'docs/guide/', description: 'About it', source: 'docs/guide.md' }] }];
   const index = llmsIndex({ config: site, sections: result, origin: site.url });
   const full = llmsFull({ config: site, sections: result, origin: site.url });
   assert.match(index, /\]\(https:\/\/gamechangerfinance\.github\.io\/gamechanger\.wallet\/docs\/guide\/\)/);
@@ -67,4 +67,13 @@ test('full text marks every page and keeps canonical Markdown intact', () => {
   assert.match(full, /Original: https:\/\/github\.com\/GameChangerFinance\/gamechanger\.wallet\/blob\/main\/docs\/guide\.md/);
   assert.match(full, /# b\n\nURL: .*\nOriginal: .*\n\n# b\n\nBody of b\./);
   assert.equal(full.match(/<!-- page: /g).length, 4);
+});
+
+test('full text encodes source URL segments without changing the source marker', () => {
+  const { config: site } = sample();
+  const source = 'examples/🚀 Pay me 1 ADA.md';
+  const entry = { title: 'Example', url: site.baseUrl + 'examples/pay/', source, markdown: 'Example body.' };
+  const full = llmsFull({ config: site, origin: site.url, sections: [{ label: 'Examples', entries: [entry] }] });
+  assert.ok(full.includes('<!-- page: examples/🚀 Pay me 1 ADA.md -->'));
+  assert.ok(full.includes('/examples/%F0%9F%9A%80%20Pay%20me%201%20ADA.md'));
 });

@@ -4,7 +4,15 @@
   "main": "index.mjs",
   "compatibility_date": "2026-11-15",
   "observability": { "enabled": true },
-  "vars": {
-    "SITE_URL": "https://gamechangerfinance.github.io/gamechanger.wallet/"
+  "ratelimits": [
+    { "name": "MCP_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "env": {
+    "staging": {
+      "name": "gcscript-docs-mcp-staging",
+      "ratelimits": [
+        { "name": "MCP_RATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+      ]
+    }
   }
 }

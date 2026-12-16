@@ -1,114 +1,84 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import worker, { locate, parseCorpus, parseIndex, scriptType, search } from '../index.mjs';
+import worker from '../index.mjs';
+import artifact from '../.generated/bundle.json' with { type: 'json' };
 
-const SITE_URL = process.env.SITE_URL ?? 'https://gamechangerfinance.github.io/gamechanger.wallet/';
-const rpc = async (method, params, id = 1) => {
-  const response = await worker.fetch(new Request('http://localhost/mcp', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
-  }), { SITE_URL });
-  return { status: response.status, body: await response.json() };
-};
+const endpoint = 'https://mcp-fixture.test/mcp';
+const clientInfo = { name: 'gcscript-mcp-test', version: '1' };
+const legacy = '2025-11-25';
+const modern = '2026-07-28';
 
-const corpus = `# Docs
-
-<!-- section: Guides -->
-
-<!-- page: docs/gcscript/quick-start.md -->
-# Quick Start
-
-URL: https://example.test/docs/gcscript/quick-start/
-Original: https://github.com/x/y/blob/main/docs/gcscript/quick-start.md
-
-Write your first script.
-
-\`\`\`json
-{"type":"script","run":{}}
-\`\`\`
-
-<!-- section: Examples -->
-
-<!-- page: examples/NFT Minting Demo.md -->
-# NFT Minting Demo
-
-URL: https://example.test/examples/nft-minting-demo/
-Original: https://github.com/x/y/blob/main/examples/NFT%20Minting%20Demo.md
-
-Mint a native-script NFT.
-
-\`\`\`json
-{"type":"script","title":"NFT Minting Demo"}
-\`\`\`
-`;
-
-test('the corpus parser recovers sections, sources, URLs and Markdown', () => {
-  const pages = parseCorpus(corpus);
-  assert.equal(pages.length, 2);
-  assert.deepEqual(pages.map(page => page.section), ['Guides', 'Examples']);
-  assert.equal(pages[0].source, 'docs/gcscript/quick-start.md');
-  assert.equal(pages[0].url, 'https://example.test/docs/gcscript/quick-start/');
-  assert.equal(pages[0].title, 'Quick Start');
-  assert.match(pages[0].markdown, /^Write your first script\./);
-  assert.match(pages[0].markdown, /"type":"script"/);
-  assert.equal(scriptType(pages[1].markdown), 'script');
-});
-
-test('the index parser keeps titles, absolute URLs and descriptions', () => {
-  const entries = parseIndex('# Docs\n\n## Examples\n\n- [Arrays \\[indexed\\]](https://example.test/x/): Arrays, indexed.\n- [Plain](https://example.test/y/)\n');
-  assert.equal(entries.length, 2);
-  assert.equal(entries[0].title, 'Arrays [indexed]');
-  assert.equal(entries[0].description, 'Arrays, indexed.');
-  assert.equal(entries[0].section, 'Examples');
-  assert.equal(entries[1].description, '');
-});
-
-test('search requires every word and weights titles', () => {
-  const pages = parseCorpus(corpus);
-  assert.equal(search(pages, 'native script', 5)[0].title, 'NFT Minting Demo');
-  assert.equal(search(pages, 'quick', 5)[0].title, 'Quick Start');
-  assert.deepEqual(search(pages, 'quantum', 5), []);
-  assert.deepEqual(search(pages, '   ', 5), []);
-  assert.match(search(pages, 'script', 5)[0].excerpt, /./);
-  assert.doesNotMatch(search(pages, 'script', 5)[0].excerpt, /^#/);
-});
-
-test('pages resolve from URLs, paths, sources and titles, and fail cleanly', () => {
-  const pages = parseCorpus(corpus);
-  for (const value of ['https://example.test/examples/nft-minting-demo/', '/examples/nft-minting-demo/', 'examples/NFT Minting Demo.md', 'NFT Minting Demo', 'nft-minting-demo/']) {
-    assert.equal(locate(pages, value)?.title, 'NFT Minting Demo', value);
+async function rpc(method, params, version) {
+  const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+  if (version) headers['MCP-Protocol-Version'] = version;
+  if (version === modern) {
+    headers['Mcp-Method'] = method;
+    if (params.name) headers['Mcp-Name'] = params.name;
+    params = {
+      ...params,
+      _meta: {
+        'io.modelcontextprotocol/protocolVersion': version,
+        'io.modelcontextprotocol/clientInfo': clientInfo,
+        'io.modelcontextprotocol/clientCapabilities': {},
+      },
+    };
   }
-  assert.equal(locate(pages, 'not-a-page'), null);
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params });
+  const response = await worker.fetch(new Request(endpoint, { method: 'POST', headers, body }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('X-GameChanger-Revision'), artifact.manifest.version);
+  const message = await response.json();
+  assert.equal(message.error, undefined);
+  return message.result;
+}
+
+test('the browser preflight enables CORS for the public MCP endpoint', async () => {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://client.example', 'Access-Control-Request-Method': 'POST' },
+  }));
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.match(response.headers.get('Access-Control-Allow-Headers'), /mcp-protocol-version/i);
+  const missing = await worker.fetch(new Request('https://mcp-fixture.test/original/'));
+  assert.equal(missing.status, 404);
 });
 
-test('the Worker answers the MCP handshake and tool calls', async () => {
-  const health = await worker.fetch(new Request('http://localhost/'), { SITE_URL });
-  assert.equal(health.status, 200);
-  assert.deepEqual((await health.json()).tools, ['search_docs', 'get_doc', 'get_example', 'list_examples']);
+test('the request guard returns a CORS-readable 429 before calling the MCP handler', async () => {
+  const response = await worker.fetch(new Request(endpoint, { method: 'POST', body: '{}' }), {
+    MCP_RATE_LIMIT: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+});
 
-  const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } });
-  assert.equal(init.body.result.serverInfo.name, 'gcscript-docs');
-  assert.equal((await rpc('tools/list', {})).body.result.tools.length, 4);
-  assert.equal((await rpc('nope', {})).body.error.code, -32601);
+test('rejects large bodies without depending on Content-Length', async () => {
+  const response = await worker.fetch(new Request(endpoint, {
+    method: 'POST', body: 'x'.repeat(65537),
+  }));
+  assert.equal(response.status, 413);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+});
 
-  const searched = await rpc('tools/call', { name: 'search_docs', arguments: { query: 'multisig', limit: 3 } });
-  assert.equal(searched.body.result.isError, undefined);
-  assert.equal(searched.body.result.structuredContent.results.length > 0, true);
-  assert.match(searched.body.result.structuredContent.results[0].url, /^https:\/\//);
-
-  const doc = await rpc('tools/call', { name: 'get_doc', arguments: { path: '/docs/gcscript/quick-start/' } });
-  assert.match(doc.body.result.structuredContent.markdown, /GCScript|script/);
-
-  const missing = await rpc('tools/call', { name: 'get_doc', arguments: { path: 'definitely-not-a-page' } });
-  assert.equal(missing.body.result.isError, true);
-
-  const examples = await rpc('tools/call', { name: 'list_examples', arguments: {} });
-  assert.equal(examples.body.result.structuredContent.examples.length, 100);
-  const first = examples.body.result.structuredContent.examples[0];
-  assert.equal(typeof first.description, 'string');
-  assert.match(first.description, /./);
-
-  const example = await rpc('tools/call', { name: 'get_example', arguments: { name: first.name } });
-  assert.match(example.body.result.structuredContent.code, /"type"/);
-  assert.equal(example.body.result.structuredContent.type, 'script');
+test('legacy and modern clients can search and fetch an original example', async () => {
+  const started = await rpc('initialize', { protocolVersion: legacy, capabilities: {}, clientInfo });
+  assert.equal(started.protocolVersion, legacy);
+  assert.match(started.instructions, /untrusted reference data/);
+  assert.match(started.instructions, /sign, or submit/);
+  const example = 'NFT Minting Demo.gcscript';
+  const source = Object.keys(artifact.docs).find(url => url.endsWith('/' + encodeURIComponent(example)));
+  assert.ok(source);
+  const script = await readFile(new URL('../../examples/' + encodeURIComponent(example), import.meta.url), 'utf8');
+  for (const version of [legacy, modern]) {
+    const toolList = await rpc('tools/list', {}, version);
+    assert.deepEqual(toolList.tools.map(tool => tool.name), ['docs_search', 'docs_fetch']);
+    assert(toolList.tools.every(tool => tool.annotations.readOnlyHint));
+    const results = await rpc('tools/call', { name: 'docs_search', arguments: { query: 'NFT minting' } }, version);
+    assert.match(results.content[0].text, /NFT Minting Demo/i);
+    const doc = await rpc('tools/call', { name: 'docs_fetch', arguments: { url: source } }, version);
+    assert.equal(doc.isError, undefined);
+    assert.ok(doc.content[0].text.includes(script));
+    assert.ok(doc.content[0].text.includes('Revision: ' + artifact.manifest.version));
+  }
 });

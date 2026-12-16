@@ -47,8 +47,9 @@ export function llmsFull({ config, sections, origin }) {
     body.push(`<!-- section: ${section.label} -->`, '');
     for (const entry of entries) {
       seen.add(entry.source);
+      const sourcePath = entry.source.split('/').map(encodeURIComponent).join('/');
       body.push(`<!-- page: ${entry.source} -->`, `# ${entry.title}`, '',
-        `URL: ${absolute(origin, entry.url)}`, `Original: ${config.repository}/blob/${config.sourceBranch}/${entry.source}`, '', (entry.markdown ?? '').trim(), '');
+        `URL: ${absolute(origin, entry.url)}`, `Original: ${config.repository}/blob/${config.sourceBranch}/${sourcePath}`, '', (entry.markdown ?? '').trim(), '');
     }
   }
   return [...header, ...body].join('\n');

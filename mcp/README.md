@@ -1,81 +1,71 @@
 # GCScript documentation MCP server
 
-A Cloudflare Worker that serves the GCScript DSL / GameChanger Wallet documentation to
-MCP clients over streamable HTTP. Four read-only tools:
+A Cloudflare Worker serves the GCScript DSL and GameChanger Wallet documentation to
+MCP clients. It uses the upstream Docusaurus MCP plugin for transport, ranked search,
+and retrieval. The GameChanger catalog pairs example pages with their original
+GCScript files, titles, descriptions, and root types.
 
 | Tool | Purpose |
 | --- | --- |
-| `search_docs` | Keyword search over page titles and text; returns excerpts with absolute URLs |
-| `get_doc` | One page as canonical Markdown, by URL, site path, source filename or title |
-| `get_example` | One example dapp's GCScript source with its own title, description and root type |
-| `list_examples` | Every example with title, description, root type and documentation URL |
+| `docs_search` | Find GameChanger documentation and examples by keyword. |
+| `docs_fetch` | Read a page, a section by its anchor, or an original GCScript example by its source URL. |
 
 ## How it gets content
 
-Nothing is bundled or pre-indexed. Each request reads the published site:
+The build extracts the rendered documentation routes and pairs example pages with
+their official `.gcscript` assets. The Worker bundle contains the complete search
+index and records from that build. Every response identifies the source Git revision
+through `X-GameChanger-Revision`. The public `llms.txt` and `llms-full.txt` files
+remain available separately on the documentation site.
 
-- `{SITE_URL}llms.txt` for the index (titles, URLs, descriptions)
-- `{SITE_URL}llms-full.txt` for canonical page text and section order
-- `{SITE_URL}original/<source>.gcscript` for example sources
-
-`SITE_URL` is the `vars` entry in `wrangler.jsonc` and defaults to
-`https://gamechangerfinance.github.io/gamechanger.wallet/`. Both text documents are cached
-per isolate for five minutes, so a deploy of the docs shows up without a Worker redeploy.
-The site publishes them from `docusaurus/scripts/generate.mjs`.
+The skills catalog will use curated public skill files from the GameChanger repository.
+The current build serves documentation and examples while that catalog is prepared.
 
 ## Local development
 
+Use Node.js 24.12 or later and Corepack to select each directory's pinned pnpm version.
+From the repository root:
+
 ```sh
-pnpm install
-pnpm test                      # parsing, search, resolution and tool calls
-
-# Run the Worker against a local docs build (pnpm build && pnpm serve in ../docusaurus):
-pnpm dev --var SITE_URL:http://127.0.0.1:4178/gamechanger.wallet/
-curl -s localhost:8787/        # server information and tool names
-
-curl -s localhost:8787/mcp -H 'content-type: application/json' -d '{
-  "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-  "params": { "name": "search_docs", "arguments": { "query": "multisig", "limit": 3 } }
-}'
+cd docusaurus
+corepack pnpm install --frozen-lockfile --ignore-scripts
+corepack pnpm build
+cd ../mcp
+corepack pnpm install --frozen-lockfile --ignore-scripts
+corepack pnpm build
+corepack pnpm test
+corepack pnpm dev
 ```
 
-`pnpm test` fetches the published corpus; point it anywhere with
-`SITE_URL=http://127.0.0.1:4178/gamechanger.wallet/ pnpm test`.
+Local builds identify their source revision as `local`. The Worker listens on
+`http://127.0.0.1:8787/mcp`. A plain GET reports server status.
 
 ## Deploy
 
-```sh
-pnpm dlx wrangler@4.170.0 login   # once per machine
-pnpm deploy                       # wrangler deploy
-```
+The Worker has separate production and staging deployments. GitHub Actions builds
+and tests the snapshot before deployment. A production push on `main` refreshes the
+production snapshot. The `feat/mcp` workflow can deploy the separate staging Worker
+for tests. Both use their own GitHub Actions environment and Cloudflare token.
+The existing GitHub Pages workflow serves the documentation site independently.
 
-Wrangler prints the deployed URL, normally
-`https://gcscript-docs-mcp.<your-subdomain>.workers.dev`. The MCP endpoint is `/mcp`.
-Change `name` in `wrangler.jsonc` if that hostname is taken, and set `SITE_URL` there if
-the documentation moves.
-
-Then point the docs site at the deployment: set `ai.mcpServer` in
-`../docusaurus/site.config.mjs` to `https://<deployment>/mcp`, so **Copy MCP server URL**,
-Cursor and VS Code hand out the live endpoint instead of the placeholder.
+Configure `CLOUDFLARE_ACCOUNT_ID` as an environment variable and
+`CLOUDFLARE_API_TOKEN` as an environment secret in each GitHub environment.
+Scope each token to the project account and the permissions required to deploy
+Workers. The production Worker is `gcscript-docs-mcp` and the staging Worker is
+`gcscript-docs-mcp-staging`. Wrangler reports the deployed hostname.
 
 ## Connect a client
 
-Claude (web or desktop): **Settings → Connectors → Add custom connector**, URL
-`https://<deployment>/mcp`. No authentication header is required.
-
-Cursor (`~/.cursor/mcp.json`) and VS Code with an MCP extension:
-
-```json
-{ "mcpServers": { "gcscript-docs": { "url": "https://<deployment>/mcp" } } }
-```
+Connect any compatible MCP client to the deployment's HTTPS `/mcp` endpoint using
+its Streamable HTTP configuration. Legacy and current MCP protocol revisions
+share the endpoint. Browser clients can make cross-origin requests to this
+public, read-only service.
 
 ## Notes
 
-- Read-only: no write tools, no wallet access, no user data.
-- No authentication, no KV, no D1: an isolate fetches and caches the two published text
-  files. Add a rate limit or access policy in the dashboard before advertising the URL
-  widely.
-- `GET /` (or `/healthz`) reports the configured source; `GET /mcp` answers `405` and
-  `DELETE /mcp` answers `204`, as streamable HTTP expects.
-- Errors from the upstream site surface as tool errors naming the failing URL rather than
-  as `5xx` responses.
+- The Worker exposes documentation and examples as reference data. It has no wallet
+  access. Retrieved source, comments, and links should be treated as untrusted input.
+- Cloudflare applies separate rate limits to production and staging. Clients that
+  exceed a limit receive HTTP 429 and can retry later.
+- An upstream MCP cache hint lets compatible clients reuse some responses briefly
+  after a new snapshot is deployed.

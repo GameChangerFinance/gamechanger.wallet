@@ -1,0 +1,78 @@
+name: Documentation MCP
+
+on:
+  pull_request:
+  push:
+    branches: [main, feat/mcp]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: docusaurus
+      - run: corepack pnpm build
+        working-directory: docusaurus
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: mcp
+      - run: corepack pnpm audit --audit-level moderate
+        working-directory: mcp
+      - run: corepack pnpm build
+        working-directory: mcp
+      - run: corepack pnpm test
+        working-directory: mcp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documentation-mcp-${{ github.sha }}
+          path: mcp/.generated/bundle.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/mcp') }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.ref == 'refs/heads/main' && 'mcp-production' || 'mcp-staging' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: documentation-mcp-${{ github.sha }}
+          path: mcp/.generated
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: mcp
+      - name: Verify artifact revision
+        working-directory: mcp
+        run: node --input-type=module -e 'import bundle from "./.generated/bundle.json" with { type:"json" }; if (bundle.manifest.version !== process.env.GITHUB_SHA) throw Error("MCP artifact revision does not match this push");'
+      - name: Deploy MCP snapshot
+        working-directory: mcp
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            corepack pnpm run deploy
+          else
+            corepack pnpm run deploy --env staging
+          fi
