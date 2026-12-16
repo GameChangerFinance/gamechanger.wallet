@@ -93,24 +93,33 @@ and read `skill://gcscript-dsl/SKILL.md`.
 
 ## Deploy to Cloudflare
 
-Set up staging before production. GitHub Actions builds and tests the
-snapshot before deploying. GitHub Pages serves the documentation independently.
+Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
+to deploy the MCP from GitHub. Start with staging.
 
-1. In **Cloudflare → Workers & Pages**, select the project account, copy its
-   Account ID, and configure its `workers.dev` subdomain if needed.
-2. Create an API token using the **Edit Cloudflare Workers** template. Scope it
-   to the project account. See the [Cloudflare CI setup guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
-3. In **GitHub → Settings → Environments**, create `mcp-staging` and allow
-   deployments from `feat/mcp`. Add `CLOUDFLARE_ACCOUNT_ID` as an environment
-   **variable** and `CLOUDFLARE_API_TOKEN` as an environment **secret**.
-4. Push `feat/mcp` to run **Documentation MCP** and deploy
-   `gcscript-dsl-mcp-staging`. Use the hostname in the Wrangler job output,
-   append `/mcp`, and repeat the checks above with a separate connection
-   name such as `gamechanger-staging`.
+1. In **Workers & Pages → Create application → From Git repository**,
+   connect GitHub and select `GameChangerFinance/gamechanger.wallet`.
+2. Name the Worker `gcscript-dsl-mcp-staging` and select `feat/mcp` as its
+   deployment branch. For production, create `gcscript-dsl-mcp` with `main`.
+3. Leave the root directory at the repository root and the build command empty.
+   Set **Deploy command** to `sh mcp/deploy-cloudflare.sh`. Leave preview builds
+   disabled for these Workers.
+4. After a successful deploy, open the Worker's URL with `/mcp` appended and
+   verify the revision using the checks above.
 
-For production, configure the same variable and secret in the
-`mcp-production` environment and allow deployments from `main`. Pushes to
-`main` deploy `gcscript-dsl-mcp`.
+Workers Builds manages the Cloudflare credentials. The deploy command installs
+the pinned dependencies, builds Docusaurus, fetches the official skill sources,
+tests the snapshot, and deploys the Worker for the connected branch. GitHub
+Pages continues to serve the documentation.
+
+### Deploy from GitHub Actions instead
+
+Enable the repository variable `MCP_DEPLOY_WITH_GITHUB_ACTIONS=true` only when
+Workers Builds is disconnected. In GitHub, configure `mcp-staging` for
+`feat/mcp` and `mcp-production` for `main`. In each environment, set the
+`CLOUDFLARE_ACCOUNT_ID` variable and the `CLOUDFLARE_API_TOKEN` secret with
+[Workers deployment access](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
+The **Documentation MCP** workflow always builds and tests the snapshot on its
+configured triggers.
 
 To show MCP client setup in the **Open in Claude** dropdown, set
 `DOCS_MCP_URL` to the verified HTTPS endpoint, including `/mcp`, before
@@ -156,5 +165,5 @@ the official GitHub Pages site.
   the project settings to select a production branch and enable previews. Set
   `ENABLE_EXPERIMENTAL_COREPACK=1` in the Vercel build environment.
 
-Point `DOCS_MCP_URL` at the HTTPS endpoint you choose. The Cloudflare GitHub Actions
-deployment is independent of these optional provider projects.
+Point `DOCS_MCP_URL` at the HTTPS endpoint you choose. The Cloudflare deployment is
+independent of these optional provider projects.

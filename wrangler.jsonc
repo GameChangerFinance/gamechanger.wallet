@@ -1,7 +1,7 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "mcp/node_modules/wrangler/config-schema.json",
   "name": "gcscript-dsl-mcp",
-  "main": "index.mjs",
+  "main": "mcp/index.mjs",
   "compatibility_date": "2026-11-15",
   "observability": { "enabled": true },
   "ratelimits": [

@@ -46,7 +46,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/mcp') }}
+    if: ${{ vars.MCP_DEPLOY_WITH_GITHUB_ACTIONS == 'true' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/mcp') }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -7,8 +7,8 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "wrangler dev --ip 127.0.0.1",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --config ../wrangler.jsonc --ip 127.0.0.1",
+    "deploy": "wrangler deploy --config ../wrangler.jsonc",
     "test": "node --test --test-isolation=none test/smoke.mjs"
   },
   "dependencies": {
