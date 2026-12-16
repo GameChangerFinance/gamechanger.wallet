@@ -126,6 +126,28 @@ relative to this feature directory. `.generated/` is an exact cleanup allowlist;
 existing output requires the ownership marker and a symlink-free tree. A failed
 generation is safe to rerun. Build outputs/cache are ignored and disposable.
 
+## Machine-readable index
+
+Every build also publishes `llms.txt` and `llms-full.txt` beside the site, at the
+configured `baseUrl`:
+
+- `llms.txt` follows the [llmstxt.org](https://llmstxt.org/) shape: title, summary
+  and description, then one section per navigation group with each page as
+  `- [title](absolute URL): first paragraph`. A page with a sibling `.gcscript`
+  file uses that file's own `title` and `description`, so example entries describe
+  the script rather than the rendered page.
+- `llms-full.txt` concatenates the canonical Markdown verbatim in sidebar order,
+  with `<!-- section: … -->` and `<!-- page: <source> -->` markers, the page URL and
+  the source-repository URL ahead of each document.
+
+`scripts/llms.mjs` renders both from generated page metadata and
+`scripts/generate.mjs` writes them into `.generated/static/`. Filenames come from
+the `llms` key in `site.config.mjs`; `llms.descriptionLength` bounds each
+description. `scripts/verify.mjs` fails the build when a route is missing from
+either file. Both are disposable output served as plain static files; the
+canonical Markdown remains the source of truth, and remote consumers such as the
+`mcp/` Worker read the published URLs, never this directory.
+
 ## Transform extensions and optional markers
 
 Markers are standalone comments outside code fences. They affect generated copies

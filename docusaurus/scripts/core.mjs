@@ -39,6 +39,15 @@ export function isGCScript(source, config) {
     (config.transforms.scriptTypes.includes('*') || config.transforms.scriptTypes.includes(value.type));
 }
 
+/** Scripts own their title and description; the index never invents either. */
+export function scriptMetadata(source) {
+  const errors = [];
+  const value = parse(source, errors, { allowTrailingComma: true });
+  if (errors.length || !value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const field = name => typeof value[name] === 'string' ? value[name].replace(/\s+/g, ' ').trim() : null;
+  return { type: field('type'), title: field('title'), description: field('description') };
+}
+
 /** Stage transforms only generated ASTs; code and canonical inputs stay unchanged. */
 export function transform(source, context) {
   const { config, filename, documents, artifacts, diagnostics } = context;
