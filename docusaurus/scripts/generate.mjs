@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { visit } from 'unist-util-visit';
 import { getConfig } from './config.mjs';
 import { cleanGenerated, files, inside } from './paths.mjs';
-import { documentInfo, hash, markdown, navigation, plainText, transform } from './core.mjs';
+import { documentInfo, hash, markdown, navigation, plainText, scriptMetadata, transform } from './core.mjs';
+import { llmsFull, llmsIndex, sections, summarize } from './llms.mjs';
 import { prepareStudio } from './studio-build.mjs';
 
 export async function main() {
@@ -33,7 +34,14 @@ export async function main() {
   await fs.writeFile(path.join(output, 'brand.css'), `:root { --ifm-color-primary: ${config.branding.accent}; }\nhtml[data-theme='light'] { --ifm-color-primary: ${config.branding.lightAccent}; }\n`);
   const documents = new Map(docFiles.map(source => [source, documentInfo(source, config)]));
   if (new Set([...documents.values()].map(doc => doc.url)).size !== documents.size) throw Error('Document route collision; add routeOverrides in site.config.mjs');
+  const scripts = new Map();
+  for (const artifact of artifactFiles) {
+    if (!/\.gcscript$/i.test(artifact)) continue;
+    const info = scriptMetadata(await fs.readFile(await inside(root, artifact), 'utf8'));
+    if (info) scripts.set(artifact, info);
+  }
   const trees = new Map();
+  const pages = new Map();
   const search = [];
   const diagnostics = [];
   for (const [filename, doc] of documents) {
@@ -49,6 +57,10 @@ export async function main() {
     const paragraphs = [];
     visit(tree, 'paragraph', node => paragraphs.push(plainText(node)));
     search.push({ title, url: doc.url, text: paragraphs.join(' ') });
+    const script = scripts.get(filename.replace(/\.md$/i, '.gcscript'));
+    pages.set(doc.id, { title: script?.title || title, url: doc.url, source: filename,
+      description: summarize(script?.description || paragraphs.find(text => text.trim().split(/\s+/).length > 3) || paragraphs[0] || '', config.llms.descriptionLength),
+      markdown: source });
   }
   for (const filename of artifactFiles) {
     const destination = path.join(staticDirectory, config.paths.rawMount, filename);
@@ -56,10 +68,15 @@ export async function main() {
     await fs.copyFile(await inside(root, filename), destination);
   }
   await fs.writeFile(path.join(staticDirectory, config.search.indexFilename), JSON.stringify(search));
+  const sidebar = navigation(config, documents, trees);
+  const entries = sections(sidebar, pages);
+  for (const [name, build] of [[config.llms.index, llmsIndex], [config.llms.full, llmsFull]]) {
+    await fs.writeFile(path.join(staticDirectory, name), build({ config, sections: entries, origin: config.url }));
+  }
   await fs.writeFile(path.join(staticDirectory, '.nojekyll'), '');
   await fs.writeFile(path.join(staticDirectory, config.paths.deploymentManifest), JSON.stringify({ url: config.url, baseUrl: config.baseUrl }, null, 2));
   await fs.writeFile(path.join(output, 'site-config.json'), JSON.stringify(config, null, 2));
-  await fs.writeFile(path.join(output, 'sidebars.json'), JSON.stringify({ docs: navigation(config, documents, trees) }, null, 2));
+  await fs.writeFile(path.join(output, 'sidebars.json'), JSON.stringify({ docs: sidebar }, null, 2));
   await fs.writeFile(path.join(output, 'routes.json'), JSON.stringify(Object.fromEntries(documents), null, 2));
   await fs.writeFile(path.join(output, 'sources.json'), JSON.stringify(fingerprints, null, 2));
   await fs.writeFile(path.join(output, 'diagnostics.json'), JSON.stringify(diagnostics, null, 2));

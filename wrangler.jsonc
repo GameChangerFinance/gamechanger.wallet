@@ -1,0 +1,26 @@
+{
+  "$schema": "mcp/node_modules/wrangler/config-schema.json",
+  "name": "gcscript-dsl-mcp",
+  "main": "mcp/cloudflare.mjs",
+  "compatibility_date": "2026-11-15",
+  // The upstream package initializes its build-only theme path at import time.
+  "define": { "import.meta.url": "\"file:///worker/index.mjs\"" },
+  "durable_objects": { "bindings": [{ "name": "MCP_RUNTIME", "class_name": "McpRuntime" }] },
+  "migrations": [{ "tag": "mcp-runtime-v1", "new_sqlite_classes": ["McpRuntime"] }],
+  "observability": { "enabled": true },
+  "ratelimits": [
+    { "name": "MCP_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "GC_AUTHORING_RATE_LIMIT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "env": {
+    "staging": {
+      "name": "gcscript-dsl-mcp-staging",
+      "define": { "import.meta.url": "\"file:///worker/index.mjs\"" },
+      "durable_objects": { "bindings": [{ "name": "MCP_RUNTIME", "class_name": "McpRuntime" }] },
+      "ratelimits": [
+        { "name": "MCP_RATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+        { "name": "GC_AUTHORING_RATE_LIMIT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
+      ]
+    }
+  }
+}

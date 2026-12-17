@@ -82,8 +82,17 @@ When the script runs on a user's wallet, a transaction with one outgoing output 
 
 Users will be spending 1 tADA from the output + around 0.18 tADA for network fees. The bigger in bytes the transaction gets, bigger will be the fee.
 
-Important: 
+**Important:** 
+
 >The fees, the outputs, everything is written in stone, once signed and submitted **it will not spend more nor less funds from a user balance randomly or by any means**. This is why we say Cardano transactions are deterministic.
+
+
+> **Production tip:** Set `"mode": "noWait"` on `submitTxs` so the wallet can
+> continue as soon as the backend's Ogmios accepts the submission. Check
+> confirmation by transaction hash through a Cardano API from your app before
+> treating the payment as confirmed. During development, use `parallel` or
+> `sequential` if you want the wallet to wait for confirmation from Ogmios
+> and the indexer. See the [Quick Start](quick-start.md) for a `noWait` example.
 
 ## Multiple outputs
 

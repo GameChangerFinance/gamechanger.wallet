@@ -1,0 +1,10 @@
+[build]
+  command = "sh mcp/build-provider.sh portable"
+  publish = "mcp/.generated/public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

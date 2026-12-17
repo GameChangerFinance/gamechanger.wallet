@@ -126,6 +126,41 @@ relative to this feature directory. `.generated/` is an exact cleanup allowlist;
 existing output requires the ownership marker and a symlink-free tree. A failed
 generation is safe to rerun. Build outputs/cache are ignored and disposable.
 
+## Connect to MCP and download documentation
+
+Each documentation page offers direct Claude and ChatGPT links and Markdown
+actions. Set `mcp.endpoint` in `site.config.mjs` or set `DOCS_MCP_URL` before building
+to enable MCP connections. Cursor opens its installer. Select another client to
+see only its setup instructions. VS Code instructions include its native
+installer and manual `.vscode/mcp.json` configuration. The menu also covers
+llama.cpp Web UI, OpenClaw, Hermes Agent, and Ollama through OpenClaw.
+
+Choose **Download page as PDF** in the page menu and select **Save as PDF** in
+your browser’s print dialog. The print view includes the page’s text and code
+examples from the static HTML.
+
+## Machine-readable index
+
+The site-wide downloads appear at the end of **More options**. Every build
+publishes `llms.txt` and `llms-full.txt` at the configured `baseUrl`:
+
+- `llms.txt` follows the [llmstxt.org](https://llmstxt.org/) shape: title, summary
+  and description, then one section per navigation group with each page as
+  `- [title](absolute URL): first paragraph`. A page with a sibling `.gcscript`
+  file uses that file's own `title` and `description`, so example entries describe
+  the script rather than the rendered page.
+- `llms-full.txt` concatenates the canonical Markdown verbatim in sidebar order,
+  with `<!-- section: … -->` and `<!-- page: <source> -->` markers, the page URL and
+  the source-repository URL ahead of each document.
+
+`scripts/llms.mjs` renders both from generated page metadata and
+`scripts/generate.mjs` writes them into `.generated/static/`. Filenames come from
+the `llms` key in `site.config.mjs`; `llms.descriptionLength` bounds each
+description. `scripts/verify.mjs` fails the build when a route is missing from
+either file. Both are disposable output served as plain static files. The
+canonical Markdown remains the source of truth. The `mcp/` Worker builds its
+structured snapshot from the rendered routes and original example assets.
+
 ## Transform extensions and optional markers
 
 Markers are standalone comments outside code fences. They affect generated copies

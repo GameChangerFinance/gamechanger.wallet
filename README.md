@@ -25,6 +25,7 @@ Built for interoperability, GCScript can be generated and exchanged by virtually
 - ⭐ [GCScript DSL skill for AI Agents](https://github.com/GameChangerFinance/gcscript-dsl-skill): Turn your agent into an GCScript DSL expert. Implement intent-based solutions for Cardano and other ecosystems even on game engines, paper, screens and hardware devices, and on any programming language and platform. Installing dependencies is not required in order to generate code and integrate.
 - [GCScript Studio IDE](https://gamechangerfinance.github.io/gcscript-studio/): Browser IDE for GCScript DSL. Write or edit 100+ examples. Explore as code, nodes, or blocks. Build multi-file projects. Run it in GameChanger Wallet or your wallet of choice. No installation required.
 - [NPM lib + CLI: @gamechanger-finance/gc)](https://www.npmjs.com/package/@gamechanger-finance/gc): Typescript library + CLI. Builds and validates GCScript DSL. Outputs URL, QR integrations and auto-generates dapps and backend code in HTML, React, ExpressJs.
+- [GCScript DSL MCP](docs/tools/agents.md): Connect an agent to GCScript DSL documentation and language reference, code validation, and tools that generate wallet links, QR codes, dApp boilerplates, browser E2E testing and wallet-dapp automation and editable Studio projects.
 
 
 
@@ -123,6 +124,7 @@ These networks are supported:
 - ⭐ [GCScript DSL skill for AI Agents](https://github.com/GameChangerFinance/gcscript-dsl-skill): Turn your agent into an GCScript DSL expert. Implement intent-based solutions for Cardano and other ecosystems even on game engines, paper, screens and hardware devices, and on any programming language and platform. Installing dependencies is not required in order to generate code and integrate.
 - [GCScript Studio IDE](https://gamechangerfinance.github.io/gcscript-studio/): Browser IDE for GCScript DSL. Write or edit 100+ examples. Explore as code, nodes, or blocks. Build multi-file projects. Run it in GameChanger Wallet or your wallet of choice. No installation required.
 - [NPM lib + CLI: @gamechanger-finance/gc)](https://www.npmjs.com/package/@gamechanger-finance/gc): Typescript library + CLI. Builds and validates GCScript DSL. Outputs URL, QR integrations and auto-generates dapps and backend code in HTML, React, ExpressJs.
+- [GCScript DSL MCP](docs/tools/agents.md): Connect an agent to GCScript DSL documentation and language reference, code validation, and tools that generate wallet links, QR codes, dApp boilerplates, browser E2E testing and wallet-dapp automation and editable Studio projects
 - [Kitchen Sink](https://gclib-kitchen-sink.netlify.app/): URL, QR, HTML, React, ExpressJs, all output format in one example
 - [Gift Wallet Generator](https://github.com/GameChangerFinance/gift-wallet-generator): A simple dapp to generate and fund GameChanger Gift Wallets in bulk for events, workshops and classrooms:
     - Simple frontend leveraging on GCScript DSL intents
@@ -207,7 +209,7 @@ MIT
 
 ## Thanks
 
-*Special thanks to Roberto, Maarten, Quasar, Javi, Juan, Max, Sudo and Ratio* for all your support. *You are Cardano!*.
+*Special thanks to Roberto, Maarten, Quasar, Javi, Juan, Max, Sudo and Ratio* for all your support these years; and to Ian, Akim and Intersect MBO for your contributions.
 
 And to voters and **Project Catalyst** for supporting part of this development across the years. 
 

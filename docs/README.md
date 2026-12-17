@@ -29,6 +29,9 @@
     - [Addresses](workspaces/addresses.md)
     - [Personal Account Wallets](workspaces/accounts.md)
     - [Multisigs Wallets](workspaces/multisigs.md)
+- [Tools](tools/README.md)
+    - [Overview](tools/overview.md)
+    - [Build and test with agents](tools/agents.md)
 
 ## Resources
 - [General Documentation](README.md)
