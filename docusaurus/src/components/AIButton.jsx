@@ -104,7 +104,7 @@ export default function AIButton() {
     { label: 'Claude Code', mark: 'claude', instruction: 'Run this command in a terminal.', code: `claude mcp add --transport http ${serverName} ${quotedEndpoint}` },
     { label: 'Claude Desktop', mark: 'claude', instruction: 'In Settings → Connectors, add a custom connector and paste this URL.', code: endpoint },
     { label: config.labels.aiChatGPT, note: config.labels.aiChatGPTNote, mark: 'chatgpt', href: ai.chatgpt + prompt('chatgpt') },
-    { label: 'ChatGPT MCP', note: 'Add the documentation tools to ChatGPT', mark: 'chatgpt',
+    { label: 'ChatGPT MCP', note: 'Connect the GCScript DSL tools to ChatGPT', mark: 'chatgpt',
       instruction: 'In ChatGPT Plugins, choose Add custom MCP server and paste this URL. Your plan and workspace must allow custom MCP servers.',
       code: endpoint, link: 'https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt', linkLabel: 'ChatGPT MCP setup' },
     { label: 'Codex', mark: 'chatgpt', instruction: 'Run this command in a terminal.', code: `codex mcp add ${serverName} --url ${quotedEndpoint}` },

@@ -14,7 +14,7 @@
     "test": "node --test --test-isolation=none test/smoke.mjs"
   },
   "dependencies": {
-    "@gamechanger-finance/gc": "file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz",
+    "@gamechanger-finance/gc": "file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz",
     "docusaurus-plugin-mcp-server": "2.7.2",
     "jsonc-parser": "3.3.1",
     "zod": "4.6.7"

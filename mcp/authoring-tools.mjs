@@ -14,7 +14,13 @@ const encoding = z.enum(['gzip', 'base64url']).default('gzip');
 const encodingOptions = z.strictObject({
   codecOptions: z.strictObject({ level: z.number().int().min(-1).max(9).optional() }).optional(),
 }).optional();
-const formats = ['button', 'html', 'html-zero', 'express', 'react'];
+const snippets = {
+  'button': 'Generate an HTML button that opens the wallet intent. Return the markup for embedding in a page.',
+  'html': 'Generate a standalone HTML page with an interactive form for a GameChanger dApp. Return the HTML source.',
+  'html-zero': 'Generate dependency-free HTML for running a wallet intent. Return the HTML source.',
+  'express': 'Generate JavaScript source for an Express integration example, including a wallet result callback.',
+  'react': 'Generate a standalone HTML page that loads React from a CDN and renders a GameChanger dApp. Return the HTML source.',
+};
 const delivery = z.enum(['inline', 'file', 'base64']).optional().describe('Use file for an embedded MCP attachment or base64 for encoded bytes.');
 const outputFields = {
   apiVersion: z.literal('2').default('2'),
@@ -166,24 +172,24 @@ export function authoringTools(toolchain, execute) {
     schemaFragmentBytes: limits.schemaFragmentBytes,
     } });
   };
-  add('gcscript_schema_search', 'Search definitions and fields in the official Wallet schema. Use min for limited context and full for detailed definitions.', {
+  add('gcscript_schema_search', 'Search the bundled Wallet schema and return matching document names and JSON Pointers. Defaults to min; use the results with gcscript_schema_get.', {
     query: z.string().trim().min(1).max(256), variant, limit: z.number().int().min(1).max(limits.schemaMatches).optional(),
   }, args => schemaSearch(schemas, args));
-  add('gcscript_schema_get', 'Read a schema document or exactly one JSON Pointer. Select min to save context or full for detailed contracts.', {
+  add('gcscript_schema_get', 'Read one bundled schema document or an exact JSON Pointer fragment. Defaults to min. Use a narrower pointer if the result is too large.', {
     document: z.string().min(1).max(128), pointer: z.string().max(1024).optional(), variant,
   }, args => schemaGet(schemas, args));
-  add('gcscript_download_schema', 'Return the entire current official schema bundle. Prefer schema_search or schema_get when context is limited.', {
+  add('gcscript_download_schema', 'Return the entire min or full schema snapshot in the MCP response. Defaults to min. Use gcscript_schema_get for a smaller result.', {
     variant,
   }, ({ variant }) => {
     const schema = schemaEntry(schemas, variant);
     return { variant: variant ?? 'min', source: schema.url, revision: schema.revision, documents: schema.documents };
   }, 'utils.downloadGCScriptSchema');
-  add('gcscript_get_schema_def_of', 'Resolve a definition key with GC lib. Prefer a JSON pointer to retrieve a smaller sub-fragment.', {
+  add('gcscript_get_schema_def_of', 'Resolve a GC schema definition key to its schema fragment. Use gcscript_schema_get if you already have a document and JSON Pointer.', {
     definitionKey: z.string().min(1).max(512), variant,
   }, ({ definitionKey, variant }) => gc('utils.getSchemaDefOf', {
     input: definitionKey, useSchema: schemaEntry(schemas, variant).documents,
   }), 'utils.getSchemaDefOf');
-  add('gcscript_build_file', 'Build JSONC to strict GCScript JSON with optional in-memory app:// imports.', {
+  add('gcscript_build_file', 'Compile GCScript JSONC to strict JSON. Provide source text and optional virtual files for app:// imports. Defaults to full schema validation; returns the built JSON value.', {
     input, fileUri: z.string().max(1100).optional(), files: files.optional(), variant,
     schemaRootFile: z.string().regex(/^[\w.-]{1,128}$/).optional(),
     compactOutput: z.boolean().optional(), doValidate: z.boolean().optional(),
@@ -195,7 +201,7 @@ export function authoringTools(toolchain, execute) {
       ? undefined : schemaEntry(schemas, selected ?? 'full').documents;
     return gc('build.file', { ...args, input: source, fileUri, files: buildFiles(project), useSchema });
   }, 'build.file');
-  add('gcscript_validate_file', 'Validate strict GCScript JSON in memory against the selected official schema.', {
+  add('gcscript_validate_file', 'Check strict GCScript JSON against the selected schema and return a diagnostic report. Defaults to full. Use gcscript_build_file for JSONC with comments or imports.', {
     input, fileUri: z.string().max(1100).optional(), variant,
     schemaRootFile: z.string().regex(/^[\w.-]{1,128}$/).optional(),
   }, ({ input: source, fileUri = 'app:///main.gcscript', variant: selected, schemaRootFile }) => {
@@ -233,26 +239,42 @@ export function authoringTools(toolchain, execute) {
   };
   for (const method of ['url', 'qr']) {
     const upstream = 'encode.' + method;
-    add('gcscript_encode_' + method, 'Generate an official GameChanger UDC ' + method.toUpperCase() + ' from GCScript JSON or a virtual JSONC project in one call.', {
+    add('gcscript_encode_' + method, method === 'url'
+      ? 'Generate a complete GameChanger Wallet UDC URL from strict JSON or a virtual JSONC project. Return the link for a user or app to open the wallet intent.'
+      : 'Generate a GameChanger Wallet UDC QR from strict JSON or a virtual JSONC project. Defaults to a styled boxed PNG; choose printable or SVG as needed.', {
       input, ...projectFields, ...outputFields, ...(method === 'qr' ? { ...qrFields, delivery } : {}),
     }, args => outputFromSource(upstream, args), upstream);
   }
-  for (const format of formats) {
+  for (const [format, description] of Object.entries(snippets)) {
     const upstream = 'snippet.' + format;
-    add('gcscript_snippet_' + format.replaceAll('-', '_'), 'Generate the official ' + format + ' boilerplate for a GCScript integration.', {
+    add('gcscript_snippet_' + format.replaceAll('-', '_'), description, {
       input, ...projectFields, ...outputFields, ...qrFields, delivery, snippetArgs: z.strictObject({ title: z.string().max(256).optional(), description: z.string().max(1024).optional(), buttonText: z.string().max(256).optional() }).optional(),
     }, args => outputFromSource(upstream, args), upstream);
   }
-  add('ide_output_url_query_params', 'Generate the URL parameter object shown by the official Studio output.', {
+  add('ide_output_url_query_params', 'Return only the query parameters of a GameChanger Wallet UDC URL as a parameters object. Use gcscript_encode_url for the complete wallet link.', {
     input, ...projectFields, ...outputFields,
   }, async args => {
     const { output } = await outputFromSource('encode.url', args);
     return { parameters: Object.fromEntries(new URL(output).searchParams) };
   });
-  for (const codec of ['msg', 'gzip', 'base64url']) {
+  const codecs = {
+    msg: {
+      encoder: 'Encode strict JSON as a GC message with a format header that identifies the codec.',
+      decoder: 'Decode a GC message with a format header and return its JSON value.',
+    },
+    gzip: {
+      encoder: 'Compress strict JSON with gzip and return the encoded transport string.',
+      decoder: 'Decode a GC gzip transport string and return its JSON value.',
+    },
+    base64url: {
+      encoder: 'Encode strict JSON as Base64URL without a GC message header.',
+      decoder: 'Decode a Base64URL transport string and return its JSON value.',
+    },
+  };
+  for (const [codec, descriptions] of Object.entries(codecs)) {
     for (const method of ['encoder', 'decoder']) {
       const upstream = 'encodings.' + codec + '.' + method;
-      add('gcscript_' + upstream.replace(/[.-]/g, '_'), 'Use GC lib ' + codec + ' ' + method + ' on a bounded text payload.', {
+      add('gcscript_' + upstream.replace(/[.-]/g, '_'), descriptions[method], {
         input: method === 'encoder' ? input : transportInput,
         ...(codec === 'msg' ? { encoding: method === 'encoder' ? encoding : encoding.unwrap().optional(), encodingOptions } : {}),
         ...(codec === 'gzip' && method === 'encoder' ? { codecOptions: encodingOptions.unwrap().shape.codecOptions } : {}),
@@ -269,7 +291,9 @@ export function authoringTools(toolchain, execute) {
   const queryParams = z.record(z.string().max(256), z.union([z.string().max(4096), z.number(), z.boolean(), z.null()])).optional();
   for (const codec of ['url', 'qr']) {
     const upstream = 'encodings.' + codec + '.encoder';
-    add('gcscript_encodings_' + codec + '_encoder', 'Encode JSON with the official GC ' + codec + ' transport and a custom URL pattern.', {
+    add('gcscript_encodings_' + codec + '_encoder', codec === 'url'
+      ? 'Pack strict JSON into a supplied URL pattern and return the complete custom URL. Use gcscript_encode_url for a standard GameChanger Wallet link.'
+      : 'Pack strict JSON into a supplied URL pattern and render the custom URL as a PNG or SVG QR. Use gcscript_encode_qr for a standard styled GameChanger Wallet QR.', {
       input, ...urlCodecFields, encoding, encodingOptions, queryParams,
       ...(codec === 'qr' ? {
         qrResultType: qrFields.qrResultType,
@@ -281,7 +305,7 @@ export function authoringTools(toolchain, execute) {
       return gc(upstream, outputOptions(args, args.msgPlaceholder ?? 'gcscript'));
     }, upstream);
   }
-  add('gcscript_encodings_url_decoder', 'Decode the message embedded in a URL that matches a supplied pattern. No network request is made.', {
+  add('gcscript_encodings_url_decoder', 'Extract and decode JSON from a URL matching the supplied pattern and placeholder. The tool reads the supplied URL text without fetching it.', {
     input: transportInput, ...urlCodecFields, encoding: encoding.unwrap().optional(), encodingOptions,
   }, args => {
     const placeholder = args.msgPlaceholder ?? 'result';
@@ -290,7 +314,7 @@ export function authoringTools(toolchain, execute) {
     options.input = new URL(options.input).href;
     return gc('encodings.url.decoder', options);
   }, 'encodings.url.decoder');
-  add('gcscript_decode_url', 'Decode a UDC run URL or a wallet callback URL locally in the tool runtime. The URL is never fetched.', {
+  add('gcscript_decode_url', 'Decode a GameChanger UDC run URL or wallet callback URL and return its JSON payload. The tool reads the supplied URL text without fetching it.', {
     input: transportInput, messageParameter: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/).default('result'),
   }, args => {
     const url = new URL(args.input);
@@ -301,16 +325,18 @@ export function authoringTools(toolchain, execute) {
     if (!payload) throw Error('No UDC run payload or wallet result was found.');
     return gc('encodings.msg.decoder', { input: payload });
   }, 'encodings.msg.decoder');
-  add('gcscript_hash_code', 'Calculate the GC lib hash of a strict GCScript JSON value.', { input }, args => {
+  add('gcscript_hash_code', 'Parse the input as strict JSON and return the GC library hash of that JSON value.', { input }, args => {
     checkStructure(JSON.parse(args.input));
     return gc('utils.hashCode', args);
   }, 'utils.hashCode');
-  for (const [suffix, method] of [['zip', 'virtualFileSystemToZip'], ['tar_gz', 'virtualFileSystemToTarGz']]) {
+  for (const [suffix, label, method] of [
+    ['zip', 'ZIP', 'virtualFileSystemToZip'], ['tar_gz', 'TAR.GZ', 'virtualFileSystemToTarGz'],
+  ]) {
     const upstream = 'utils.' + method;
-    add('gcscript_virtual_filesystem_to_' + suffix, 'Export virtual files as a ' + suffix + ' archive in memory.', { files, delivery },
+    add('gcscript_virtual_filesystem_to_' + suffix, 'Create a ' + label + ' archive from a virtual files map and return it in the MCP response.', { files, delivery },
       args => gc(upstream, { files: checkFiles(args.files) }), upstream);
     const reverse = 'utils.' + (suffix === 'zip' ? 'zipToVirtualFileSystem' : 'tarGzToVirtualFileSystem');
-    add('gcscript_' + suffix + '_to_virtual_filesystem', 'Import a bounded ' + suffix + ' archive as virtual files.', { input: transportInput },
+    add('gcscript_' + suffix + '_to_virtual_filesystem', 'Read a ' + label + ' archive supplied as a Base64 data URI and return a virtual files map with Base64 file contents.', { input: transportInput },
       async args => {
         if (!/^data:application\/(?:zip|gzip|octet-stream);base64,[A-Za-z0-9+/]+=*$/.test(args.input)) throw Error('Provide an archive as a base64 data URI.');
         const result = await gc(reverse, args);
@@ -318,10 +344,10 @@ export function authoringTools(toolchain, execute) {
         return result;
       }, reverse);
   }
-  add('gcscript_buffer_to_data_uri', 'Convert UTF-8 or base64 bytes to a data URI using GC lib.', {
+  add('gcscript_buffer_to_data_uri', 'Convert UTF-8 text or Base64-encoded bytes to a data URI using the selected MIME type.', {
     input, encoding: z.enum(['utf8', 'base64']).default('utf8'), mimeType: z.string().regex(/^[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+$/).max(128).default('application/octet-stream'),
   }, args => gc('utils.bufferToDataURI', args), 'utils.bufferToDataURI');
-  add('gcscript_data_uri_to_buffer', 'Decode a data URI into base64 bytes using GC lib.', { input },
+  add('gcscript_data_uri_to_buffer', 'Decode a data URI and return its bytes as Base64 text.', { input },
     args => gc('utils.dataURIToBuffer', args), 'utils.dataURIToBuffer');
 
   const view = z.enum(['code', 'node', 'block']).default('code');
@@ -338,13 +364,13 @@ export function authoringTools(toolchain, execute) {
     url.searchParams.set('view', selectedView);
     return { url: url.href, studioRevision: studio.revision };
   }
-  add('ide_open_file', 'Create a Studio link preserving a single JSONC source file and its comments.', {
+  add('ide_open_file', 'Generate an editable GCScript Studio URL and return it in url. The link embeds one source file, including JSONC comments. Share it for the user to open in Studio.', {
     path: z.string().max(1024).default('main.gcscript'), input, view,
   }, ({ path, input, view }) => {
     checkFiles({ [path]: { text: input, encoding: 'utf8' } });
     return link({ format: 'gcscript-studio-file', version: 1, path, file: { text: input, encoding: 'utf8' } }, view);
   });
-  add('ide_open_project', 'Create a Studio link preserving the active file and a complete virtual project.', {
+  add('ide_open_project', 'Generate an editable GCScript Studio URL and return it in url. The link embeds virtual project files, directories, and the selected active file. Share it for the user to open in Studio.', {
     active: z.string().max(1024), files, dirs: z.array(z.string().max(1024)).max(limits.fileCount).default([]), view,
   }, ({ active, files: project, dirs, view }) => {
     checkFiles(project);
@@ -357,10 +383,10 @@ export function authoringTools(toolchain, execute) {
     }
     return link({ version: studio.projectVersion, id: crypto.randomUUID(), revision: 0, active, dirs, files: project }, view);
   });
-  add('docs_use_cases', 'Read the canonical agent guide as Markdown, including its Use Cases section.', {}, () => ({
+  add('docs_use_cases', 'Return the complete agent guide as Markdown, including workflows and tool examples.', {}, () => ({
     markdown: toolchain.guide.markdown, source: toolchain.guide.url,
   }));
-  add('gcscript_capabilities', 'List tool names, upstream GC lib methods, and the versions currently served.', {}, () => ({
+  add('gcscript_capabilities', 'Return authoring tool mappings, library and Studio versions, and snapshot fingerprints. Use tools/list for the complete catalog and arguments.', {}, () => ({
     gcVersion, studioRevision: studio.revision, snapshot: toolchain.snapshot,
     tools: [...operations].map(([name, item]) => ({ name, ...(item.upstream ? { method: item.upstream } : {}) })),
   }));

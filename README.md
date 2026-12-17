@@ -207,7 +207,7 @@ MIT
 
 ## Thanks
 
-*Special thanks to Roberto, Maarten, Quasar, Javi, Juan, Max, Sudo and Ratio* for all your support. *You are Cardano!*.
+*Special thanks to Roberto, Maarten, Quasar, Javi, Juan, Max, Sudo and Ratio* for all your support these years; and to Ian, Akim and Intersect MBO for your contributions.
 
 And to voters and **Project Catalyst** for supporting part of this development across the years. 
 

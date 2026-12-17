@@ -1,29 +1,13 @@
-# Bundled GameChanger library
+# Bundled MCP assets
 
-The MCP uses `@gamechanger-finance/gc@1.2.7-mcp.1`, built from
-[GameChangerFinance/gamechanger at 2dae1be](https://github.com/GameChangerFinance/gamechanger/commit/2dae1beeb3a868ae6a4f00ae98efd5b84b09ccb9)
-with [gc-library.patch](gc-library.patch). The pnpm lockfile pins the archive
-integrity and the dependency tree, including the patched `css-what` dependency
-used by SVGO.
-
-Apply the patch in a clean checkout of that revision. Build and test with the
-standard library targets before replacing the archive.
-
-```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm run build-types
-pnpm run build-nodejs
-pnpm run build-browser
-pnpm run build-browser-min
-pnpm run bundle-deps
-node bin/test.js
-pnpm pack
-```
+See [GameChanger library provenance](gclib/README.md).
 
 | File | SHA-256 |
 | --- | --- |
-| `gamechanger-finance-gc-1.2.7-mcp.1.tgz` | `fb6b876f1ef67371ce6c216ba6b308dc3a9319fe292b20d07e3eab7748044f31` |
-| `DejaVuSans.ttf` | `ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280` |
+| `NotoSans-Regular.ttf` | `89c3c497f618fdaa0b2d1e98fef93582f28c71debd2c4a8cdf41f190ced2909d` |
+| `NotoSans-Bold.ttf` | `e83493c945848ecd4a9ad0f6d19164541a0d3e23a9c952304a00a46e00272ac5` |
 
-The QR rasterizer uses DejaVu Sans from Debian's `fonts-dejavu-core` package.
-See [the font license](DejaVuSans.LICENSE).
+The PNG rasterizer bundles Noto Sans Regular and Bold from Debian's
+`fonts-noto-core` package. Noto Sans is part of the official GC font stack
+and supplies a local fallback where the runtime has no system fonts.
+GC lib defines font sizes and layout. See [the font license](NotoSans.LICENSE).

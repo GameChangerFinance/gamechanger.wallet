@@ -166,100 +166,10 @@ export async function executeGc({ operation, options, bounds }, library) {
   }
   const [group, method] = operation.split('.');
   if (group !== 'snippet') return { output: await library[group][method]({ ...params, input }) };
-  const source = JSON.parse(input);
-  const suffix = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-  const markers = Object.fromEntries(['<', '>', '&', '\u2028', '\u2029'].map((char, i) => [char, 'GC' + suffix + 'T' + i + 'END']));
-  const scriptInHtml = ['html', 'html-zero', 'react'].includes(method);
-  const protect = value => value.replace(/[<>&\u2028\u2029]/gu, char => markers[char]);
-  const safeInput = scriptInHtml ? protect(JSON.stringify(source)) : input;
-  const htmlEscape = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-  const scriptEscape = value => JSON.stringify(value).slice(1, -1).replace(/[<>&'\u2028\u2029]/gu,
-    char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
-  const labels = { ...params.snippetArgs };
-  if (method === 'html-zero') {
-    if (!labels.title && typeof source.title === 'string' && source.title.trim()) labels.title = source.title.trim();
-    if (!labels.description && typeof source.description === 'string' && source.description.trim()) labels.description = source.description.trim();
-  }
-  const escapedLabels = Object.entries(labels).map(([key, value], i) => [key, value, 'GC' + suffix + 'LABEL' + i + 'END']);
-  const optionsWithMarkers = Object.fromEntries(escapedLabels.map(([key,, marker]) => [key, marker]));
-  const raw = await library.snippet[method]({ ...params, input: safeInput, snippetArgs: optionsWithMarkers });
-  const mimeType = raw.startsWith('data:') ? raw.slice(5).split(/[;,]/)[0] : 'text/plain';
-  const output = raw.startsWith('data:') ? new TextDecoder().decode(library.utils.dataURIToBuffer(raw)) : raw;
-  let escaped = output.split(/(<script\b[^>]*>[\s\S]*?<\/script\s*>)/gi).map((part, i) => {
-    const inScript = i % 2 === 1;
-    for (const [char, marker] of Object.entries(markers)) part = part.replaceAll(marker, () => inScript ? scriptEscape(char) : htmlEscape(char));
-    for (const [, value, marker] of escapedLabels) part = part.replaceAll(marker, () => inScript ? scriptEscape(value) : htmlEscape(value));
-    return part;
-  }).join('');
-  if (method === 'button') {
-    const url = await library.encode.url({ ...params, input });
-    const attribute = 'href="' + url + '"';
-    if (!escaped.includes(attribute)) throw Error('The GC button template changed unexpectedly.');
-    escaped = escaped.replace(attribute, () => 'href="' + htmlEscape(url) + '"');
-  }
-  if (method === 'express') {
-    const route = 'const resultObj = await gc.encodings.msg.decoder(resultRaw);';
-    const listener = 'app.listen(port, function ()';
-    if (!escaped.includes(route) || !escaped.includes(listener)) throw Error('The GC Express template changed unexpectedly.');
-    escaped = "import { gunzipSync } from 'node:zlib';\n" + escaped
-      .replace(route, () => `let resultObj;
-    try {
-      if (typeof resultRaw !== 'string' || resultRaw.length > ${bounds.projectBytes} ||
-          !/^[01]-[A-Za-z0-9_-]+$/.test(resultRaw)) {
-        return res.status(400).json({ error: 'Invalid wallet result.' });
-      }
-      const bytes = Buffer.from(resultRaw.slice(2), 'base64url');
-      const decoded = resultRaw.startsWith('1-')
-        ? gunzipSync(bytes, { maxOutputLength: ${bounds.projectBytes} })
-        : bytes;
-      resultObj = JSON.parse(decoded.toString('utf8'));
-    } catch {
-      return res.status(400).json({ error: 'Invalid or oversized wallet result.' });
-    }`)
-      .replace(listener, 'app.listen(port, host, function ()');
-  }
-  if (method === 'html-zero') {
-    escaped = escaped.replace("errorBox.innerHTML='Error: '+error", "errorBox.textContent='Error: '+error")
-      .replace('resultsBox.innerHTML=JSON.stringify(', 'resultsBox.textContent=JSON.stringify(');
-  }
-  if (method === 'html' || method === 'react') {
-    const title = typeof source?.title === 'string' && source.title.trim() || 'Cardano Dapp';
-    const slug = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    escaped = escaped.replace(/\bid: 'gc-dapp-[a-z0-9-]+'/, () => "id: 'gc-dapp-" + (slug || 'example') + "'");
-    // GC templates intentionally support formatted field HTML. Retain passive
-    // markup while keeping callbacks, form controls, scripts and embeds inert.
-    function gcSanitizeField(value) {
-      const template = document.createElement('template');
-      template.innerHTML = String(value ?? '');
-      const allowed = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'CODE', 'DIV', 'EM', 'H2', 'H3', 'HR', 'I', 'KBD', 'LI', 'OL', 'P', 'PRE', 'SMALL', 'SPAN', 'STRONG', 'UL']);
-      for (const element of Array.from(template.content.querySelectorAll('*'))) {
-        if (!allowed.has(element.tagName)) {
-          element.replaceWith(document.createTextNode(element.textContent));
-          continue;
-        }
-        for (const attribute of Array.from(element.attributes)) {
-          if (element.tagName === 'A' && attribute.name === 'href') {
-            try {
-              const url = new URL(attribute.value, document.baseURI);
-              if (['https:', 'http:', 'mailto:'].includes(url.protocol) && !url.username && !url.password) continue;
-            } catch { /* Invalid links are rendered as text. */ }
-          }
-          element.removeAttribute(attribute.name);
-        }
-      }
-      return template.innerHTML;
-    }
-    function gcEscapeText(value) {
-      const element = document.createElement('span');
-      element.textContent = String(value ?? '');
-      return element.innerHTML;
-    }
-    escaped = escaped.replace('<head>', match => match + '<script>' + gcSanitizeField.toString() + '\n' + gcEscapeText.toString() + '</script>')
-      .replace('node.innerHTML = field.html;', 'node.innerHTML = gcSanitizeField(field.html);')
-      .replace('__html: field.html', '__html: gcSanitizeField(field.html)');
-    for (const field of ['app.ui.intentSummary.title', 'app.ui.intentSummary.lead', 'app.ui.intentSummary.sub', 'app.ui.currentIntentKey']) {
-      escaped = escaped.replaceAll('${' + field + '}', '${gcEscapeText(' + field + ')}');
-    }
-  }
-  return { output: escaped, mimeType };
+  const raw = await library.snippet[method]({ ...params, input });
+  if (!raw.startsWith('data:')) return { output: raw, mimeType: 'text/plain' };
+  return {
+    output: new TextDecoder().decode(library.utils.dataURIToBuffer(raw)),
+    mimeType: raw.slice(5).split(/[;,]/)[0],
+  };
 }

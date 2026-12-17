@@ -1,1 +1,5 @@
 /tmp/
+/.wrangler/
+/mcp/.env
+/mcp/.env.*
+!/mcp/.env.example

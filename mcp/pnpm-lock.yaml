@@ -14,8 +14,8 @@ importers:
   .:
     dependencies:
       '@gamechanger-finance/gc':
-        specifier: file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz
-        version: file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz
+        specifier: file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz
+        version: file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz
       docusaurus-plugin-mcp-server:
         specifier: 2.7.2
         version: 2.7.2(@docusaurus/types@3.10.2(csso@5.0.5)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sharp@0.35.5(@types/node@26.6.11))(supports-color@10.2.2)(svgo@3.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(zod@4.6.7)
@@ -340,8 +340,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@gamechanger-finance/gc@file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz':
-    resolution: {integrity: sha512-1TZKDGQuQol4DOk54MaYabxKLEXeZJ4oqogy3Wjjh3+CZ+Y6LbENor3+VQlp0nDkl/HkiCe6XiYgU9IOsEz80Q==, tarball: file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz}
+  '@gamechanger-finance/gc@file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz':
+    resolution: {integrity: sha512-1TZKDGQuQol4DOk54MaYabxKLEXeZJ4oqogy3Wjjh3+CZ+Y6LbENor3+VQlp0nDkl/HkiCe6XiYgU9IOsEz80Q==, tarball: file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz}
     version: 1.2.7-mcp.1
     engines: {node: '>=24.12.0'}
     hasBin: true
@@ -2440,7 +2440,7 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 1.8.2
 
-  '@gamechanger-finance/gc@file:use_modules/gamechanger-finance-gc-1.2.7-mcp.1.tgz':
+  '@gamechanger-finance/gc@file:use_modules/gclib/gamechanger-finance-gc-1.2.7-mcp.1.tgz':
     dependencies:
       '@napi-rs/canvas': 0.1.100
       '@noble/hashes': 1.8.2

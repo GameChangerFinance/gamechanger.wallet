@@ -1,29 +1,73 @@
 # [Tools](README.md) / Build and test with agents
 
-Use GCScript DSL MCP to discover wallet functions, build projects, validate
-scripts, and generate integration outputs. The MCP runs the official GameChanger
-library remotely. Agents can use it from a harness that can call MCP tools,
-including one without a shell, local filesystem, language runtime, package
-manager, or general web access.
+Use GCScript DSL MCP to build Cardano integrations with GCScript DSL. Find
+wallet functions, build projects, validate scripts, and generate GCScript DSL code,
+wallet links, QR codes, and dApp boilerplate.
+
+The MCP runs the official GameChanger library remotely. Agents can use these
+tools even if their harness has no shell, local filesystem, language runtime,
+package manager, or general web access.
+
+With browser support agents can run full E2E tests or dapp-wallet automations with
+GameChanger Wallet, UDC and GCScript DSL.
+
+Agents can now interact with any on-chain protocol via E2E wallet automation, UDC and a browser.
 
 ## Connect and discover tools
 
-Use the public HTTPS endpoint supplied by your deployment, including `/mcp`,
-with an MCP client that supports Streamable HTTP. Open the page menu in this
-documentation for connection instructions when the endpoint is configured.
+### Connect an MCP client
 
-Start with `docs_use_cases` when you know what you want to do but do not know
-which tool to call. Use `gcscript_capabilities` for the installed library and
-Studio revisions and the mapping from tool names to GC library methods.
-`docs_search` and `docs_fetch` return guides and runnable examples. The official
-GCScript DSL skill is available through MCP resources.
+1. Open the dropdown next to **Open in Claude** beside the page title.
+2. Choose your MCP client and follow its install or setup instructions. Look
+   under **More options** for additional clients.
+3. Start a new chat or agent session and ask it to list the GCScript DSL MCP
+   tools or for example to find the documentation for `getCurrentAddress`.
 
-See the [tool catalog](#mcp-tool-catalog) for individual inputs and availability.
+For manual setup, choose **Copy MCP Server** in the same menu. Add a remote
+server named `gcscript-dsl-mcp` in your client, select **Streamable HTTP**, and
+paste the full URL ending in `/mcp`. The public server requires no API key.
+Any client that supports remote Streamable HTTP can use this setup.
+
+Use [https://mcp.gamechanger.finance/mcp](https://mcp.gamechanger.finance/mcp).
+Paste that URL into your client if you are following this guide without access to the page menu.
+
+### Client setup in the page menu
+
+| Client | Connection method |
+| --- | --- |
+| Claude Code | Copy the command from **Claude Code** and run it in a terminal. |
+| Claude Desktop | Open **Settings → Connectors**, add a custom connector, and paste the URL. |
+| ChatGPT | Select **ChatGPT MCP** for custom-server setup. Your account or workspace must allow custom MCP servers. |
+| Codex | Copy the command from **Codex** and run it in a terminal. |
+| VS Code | Open the native installer or copy the server entry into `.vscode/mcp.json`. |
+| Cursor | Open **More options → Cursor** and confirm installation in Cursor. |
+| Gemini CLI | Copy the command from **More options → Gemini CLI** and run it in a terminal. |
+| Antigravity | Open **MCP Servers → Manage MCP Servers → View raw config** and merge the menu entry into your configuration. |
+| Windsurf | Merge the configuration from **More options → Windsurf** into `mcp_config.json`. |
+| Paperclip | Open **Connectors → Add → MCP server URL**, paste the URL, check the link, and share the connector with the agents that need it. |
+| n8n | Add an **MCP Client Tool** to an AI Agent, select **HTTP Streamable** and **None** for authentication, then paste the endpoint. |
+| llama.cpp Web UI | Open **Settings → Manage MCP servers** and add a remote Streamable HTTP server with the URL. |
+| OpenClaw | Merge the menu's Streamable HTTP server entry into your OpenClaw configuration. |
+| Ollama through OpenClaw | Run `ollama launch openclaw`, then follow the OpenClaw entry to connect the server. |
+| Hermes Agent | Merge the server entry into `~/.hermes/config.yaml` and start a new session. |
+
+**Claude** and **ChatGPT** in the main menu open a chat with the current page as
+context. Use the MCP setup entries above to give those clients access to tools.
+
+### Find the right tool
+
+Start with `docs_use_cases` when you know your goal and want a tool to start
+with. Use `docs_search` and `docs_fetch` to find guides and runnable examples.
+Look under MCP resources for the official GCScript DSL skill. Custom clients
+can call `tools/list` for tool arguments and `gcscript_capabilities` for the
+installed library and Studio versions and the GC library method mappings.
 
 ## Use Cases
 
 Check [schema and QR options](#schema-and-qr-options) when planning a flow
 that requires validation or QR rendering.
+
+These are some basic use cases:
 
 - **Build and validate a GCScript project.** Use `gcscript_schema_search`, `gcscript_schema_get`, `gcscript_build_file`, `gcscript_validate_file`.
 - **Open editable JSONC or a multi-file project in Studio.** Use `ide_open_file`, `ide_open_project`.
@@ -42,10 +86,14 @@ that requires validation or QR rendering.
   a `files` object keyed by relative paths and an absolute `app:///` entry URI.
   Imports resolve inside that virtual filesystem. Use `gcscript_validate_file`
   to validate the resulting strict JSON.
-- Use `ide_open_file` to open JSONC in GCScript Studio with comments preserved,
-  or `ide_open_project` to open the project and select its active file. For a
-  project that exceeds the inline link limit, export a ZIP or TAR.GZ and import
-  it in Studio.
+- Generate an editable Studio link with `ide_open_file` for one source file or
+  `ide_open_project` for a project with an active file. Give the user the
+  returned `url`. Their browser opens Studio and loads the sources from the
+  link, with JSONC comments preserved. For a project that exceeds the inline
+  link limit, export a ZIP or TAR.GZ and import it in Studio.
+- Generate a wallet link with `gcscript_encode_url` when the user wants to open
+  the intent in GameChanger Wallet. Use `ide_output_url_query_params` when an
+  integration needs just the UDC query parameters as an object.
 - Use `gcscript_encode_url`, `gcscript_encode_qr` or a `gcscript_snippet_*` tool
   to produce the final output. Pass source and virtual files directly to the
   output tool to build and generate in one call. Choose `html-zero` when you
@@ -122,47 +170,48 @@ live wallet and the dapp in a browser-capable test runner. See
 
 ## MCP tool catalog
 
-Connect an MCP client to the deployment's HTTPS `/mcp` endpoint using
-Streamable HTTP. Call `tools/list` for the current argument schemas and
-`gcscript_capabilities` for library versions, method mappings, and the snapshot
-fingerprint. Use the [agent guide](#use-cases) for workflows and examples.
+Call `tools/list` for current arguments or see [Use Cases](#use-cases) for
+workflows and examples. A URL result can be shared as a link. QR codes,
+snippets, and archives are returned inside the MCP response. PNG normally
+arrives as an image block. Where offered, use `delivery: "file"` for an
+embedded attachment or `delivery: "base64"` for encoded bytes.
 
 | Tool | What it does |
 | --- | --- |
-| `docs_search` | Find guides and runnable examples. [Discover tools](#connect-and-discover-tools) |
-| `docs_fetch` | Read a matching documentation page or original example. [Discover tools](#connect-and-discover-tools) |
-| `docs_use_cases` | Read the canonical agent guide as Markdown. [Use Cases](#use-cases) |
-| `gcscript_capabilities` | Report tool mappings, versions, and snapshot provenance. [Discover tools](#connect-and-discover-tools) |
-| `gcscript_schema_search` | Find definitions in the min or full schema. [Build and validate](#build-validate-and-open-in-studio) |
-| `gcscript_schema_get` | Read a schema document or one JSON Pointer fragment. [Build and validate](#build-validate-and-open-in-studio) |
-| `gcscript_download_schema` | Return the build-time min or full schema snapshot. [Build and validate](#build-validate-and-open-in-studio) |
-| `gcscript_get_schema_def_of` | Resolve a named GC definition and return its fragment. [Build and validate](#build-validate-and-open-in-studio) |
-| `gcscript_build_file` | Build JSONC with virtual project files. [Options](#schema-and-qr-options) |
-| `gcscript_validate_file` | Validate strict JSON and report diagnostics. [Options](#schema-and-qr-options) |
-| `ide_open_file` | Open an editable source file in Studio. [Studio links](#build-validate-and-open-in-studio) |
-| `ide_open_project` | Open a multi-file project in Studio. [Studio links](#build-validate-and-open-in-studio) |
-| `ide_output_url_query_params` | Return the query parameters of a generated UDC URL. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encode_url` | Generate a wallet UDC URL for Mainnet or Preprod. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_decode_url` | Decode a UDC URL or callback without fetching it. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encode_qr` | Generate a wallet UDC QR image through GC lib. [Options](#schema-and-qr-options) |
-| `gcscript_encodings_url_encoder` | Pack JSON into a custom URL pattern. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_url_decoder` | Decode a message from a custom URL pattern. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_qr_encoder` | Encode JSON as a QR using a custom URL pattern and styles. [Options](#schema-and-qr-options) |
-| `gcscript_snippet_button` | Generate an HTML wallet connect button. [Use Cases](#use-cases) |
-| `gcscript_snippet_html` | Generate an HTML integration with a form. [Use Cases](#use-cases) |
-| `gcscript_snippet_html_zero` | Generate a dependency-free HTML integration. [Use Cases](#use-cases) |
-| `gcscript_snippet_express` | Generate an Express server example. [Use Cases](#use-cases) |
-| `gcscript_snippet_react` | Generate a React integration. [Use Cases](#use-cases) |
-| `gcscript_encodings_msg_encoder` | Pack JSON as a GC message with an encoding header. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_msg_decoder` | Decode a GC message using its encoding header. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_gzip_encoder` | Compress JSON with the GC gzip codec. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_gzip_decoder` | Decode JSON from the GC gzip codec. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_base64url_encoder` | Encode JSON with the GC Base64URL codec. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_encodings_base64url_decoder` | Decode JSON from the GC Base64URL codec. [URL patterns](../universal-dapp-connector/url-patterns.md) |
-| `gcscript_hash_code` | Compute the GC hash of a GCScript JSON value. [Use Cases](#use-cases) |
-| `gcscript_virtual_filesystem_to_zip` | Export virtual project files as ZIP. [Virtual files](#build-validate-and-open-in-studio) |
-| `gcscript_zip_to_virtual_filesystem` | Import ZIP into virtual project files. [Virtual files](#build-validate-and-open-in-studio) |
-| `gcscript_virtual_filesystem_to_tar_gz` | Export virtual project files as TAR.GZ. [Virtual files](#build-validate-and-open-in-studio) |
-| `gcscript_tar_gz_to_virtual_filesystem` | Import TAR.GZ into virtual project files. [Virtual files](#build-validate-and-open-in-studio) |
-| `gcscript_buffer_to_data_uri` | Convert UTF-8 or Base64 bytes to a data URI. [Use Cases](#use-cases) |
-| `gcscript_data_uri_to_buffer` | Decode a data URI into Base64 bytes. [Use Cases](#use-cases) |
+| `docs_search` | Search the indexed guides and runnable examples. Use a matching URL with docs_fetch. |
+| `docs_fetch` | Read an indexed guide, section, or original example by URL. Use a URL returned by docs_search. |
+| `docs_use_cases` | Return the complete agent guide as Markdown, including workflows and tool examples. |
+| `gcscript_capabilities` | Return authoring tool mappings, library and Studio versions, and snapshot fingerprints. Use tools/list for the complete catalog and arguments. |
+| `gcscript_schema_search` | Search the bundled Wallet schema and return matching document names and JSON Pointers. Defaults to min; use the results with gcscript_schema_get. |
+| `gcscript_schema_get` | Read one bundled schema document or an exact JSON Pointer fragment. Defaults to min. Use a narrower pointer if the result is too large. |
+| `gcscript_download_schema` | Return the entire min or full schema snapshot in the MCP response. Defaults to min. Use gcscript_schema_get for a smaller result. |
+| `gcscript_get_schema_def_of` | Resolve a GC schema definition key to its schema fragment. Use gcscript_schema_get if you already have a document and JSON Pointer. |
+| `gcscript_build_file` | Compile GCScript JSONC to strict JSON. Provide source text and optional virtual files for app:// imports. Defaults to full schema validation; returns the built JSON value. |
+| `gcscript_validate_file` | Check strict GCScript JSON against the selected schema and return a diagnostic report. Defaults to full. Use gcscript_build_file for JSONC with comments or imports. |
+| `ide_open_file` | Generate an editable GCScript Studio URL and return it in url. The link embeds one source file, including JSONC comments. Share it for the user to open in Studio. |
+| `ide_open_project` | Generate an editable GCScript Studio URL and return it in url. The link embeds virtual project files, directories, and the selected active file. Share it for the user to open in Studio. |
+| `ide_output_url_query_params` | Return only the query parameters of a GameChanger Wallet UDC URL as a parameters object. Use gcscript_encode_url for the complete wallet link. |
+| `gcscript_encode_url` | Generate a complete GameChanger Wallet UDC URL from strict JSON or a virtual JSONC project. Return the link for a user or app to open the wallet intent. |
+| `gcscript_decode_url` | Decode a GameChanger UDC run URL or wallet callback URL and return its JSON payload. The tool reads the supplied URL text without fetching it. |
+| `gcscript_encode_qr` | Generate a GameChanger Wallet UDC QR from strict JSON or a virtual JSONC project. Defaults to a styled boxed PNG; choose printable or SVG as needed. |
+| `gcscript_encodings_url_encoder` | Pack strict JSON into a supplied URL pattern and return the complete custom URL. Use gcscript_encode_url for a standard GameChanger Wallet link. |
+| `gcscript_encodings_url_decoder` | Extract and decode JSON from a URL matching the supplied pattern and placeholder. The tool reads the supplied URL text without fetching it. |
+| `gcscript_encodings_qr_encoder` | Pack strict JSON into a supplied URL pattern and render the custom URL as a PNG or SVG QR. Use gcscript_encode_qr for a standard styled GameChanger Wallet QR. |
+| `gcscript_snippet_button` | Generate an HTML button that opens the wallet intent. Return the markup for embedding in a page. |
+| `gcscript_snippet_html` | Generate a standalone HTML page with an interactive form for a GameChanger dApp. Return the HTML source. |
+| `gcscript_snippet_html_zero` | Generate dependency-free HTML for running a wallet intent. Return the HTML source. |
+| `gcscript_snippet_express` | Generate JavaScript source for an Express integration example, including a wallet result callback. |
+| `gcscript_snippet_react` | Generate a standalone HTML page that loads React from a CDN and renders a GameChanger dApp. Return the HTML source. |
+| `gcscript_encodings_msg_encoder` | Encode strict JSON as a GC message with a format header that identifies the codec. |
+| `gcscript_encodings_msg_decoder` | Decode a GC message with a format header and return its JSON value. |
+| `gcscript_encodings_gzip_encoder` | Compress strict JSON with gzip and return the encoded transport string. |
+| `gcscript_encodings_gzip_decoder` | Decode a GC gzip transport string and return its JSON value. |
+| `gcscript_encodings_base64url_encoder` | Encode strict JSON as Base64URL without a GC message header. |
+| `gcscript_encodings_base64url_decoder` | Decode a Base64URL transport string and return its JSON value. |
+| `gcscript_hash_code` | Parse the input as strict JSON and return the GC library hash of that JSON value. |
+| `gcscript_virtual_filesystem_to_zip` | Create a ZIP archive from a virtual files map and return it in the MCP response. |
+| `gcscript_zip_to_virtual_filesystem` | Read a ZIP archive supplied as a Base64 data URI and return a virtual files map with Base64 file contents. |
+| `gcscript_virtual_filesystem_to_tar_gz` | Create a TAR.GZ archive from a virtual files map and return it in the MCP response. |
+| `gcscript_tar_gz_to_virtual_filesystem` | Read a TAR.GZ archive supplied as a Base64 data URI and return a virtual files map with Base64 file contents. |
+| `gcscript_buffer_to_data_uri` | Convert UTF-8 text or Base64-encoded bytes to a data URI using the selected MIME type. |
+| `gcscript_data_uri_to_buffer` | Decode a data URI and return its bytes as Base64 text. |

@@ -41,7 +41,9 @@ async function standaloneValidators(schemas) {
 }
 
 async function qrRuntime() {
-  const font = (await fs.readFile(new URL('use_modules/DejaVuSans.ttf', import.meta.url))).toString('base64');
+  // Noto Sans is already a fallback in the official GC style.
+  const fonts = await Promise.all(['NotoSans-Regular.ttf', 'NotoSans-Bold.ttf'].map(async name =>
+    (await fs.readFile(new URL('use_modules/' + name, import.meta.url))).toString('base64')));
   const wasm = await fs.readFile(path.join(path.dirname(require.resolve('@resvg/resvg-wasm')), 'index_bg.wasm'));
   const { outputFiles: [output] } = await build({
     stdin: { resolveDir: buildDirectory, contents: `
@@ -50,14 +52,14 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import wasm from './qr.wasm';
 export async function configure(gc) {
   let initialized;
-  const font = Uint8Array.from(atob(${JSON.stringify(font)}), char => char.charCodeAt(0));
+  const fontBuffers = ${JSON.stringify(fonts)}.map(encoded => Uint8Array.from(atob(encoded), char => char.charCodeAt(0)));
   gc.utils.configureHeadlessQR({
     document: new DOMImplementation().createDocument(null, null, null),
     XMLSerializer,
     async rasterize(svg) {
       await (initialized ??= initWasm(wasm));
       const image = new Resvg(svg, { font: {
-        fontBuffers: [font], loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans',
+        fontBuffers, loadSystemFonts: false, defaultFontFamily: 'Noto Sans', sansSerifFamily: 'Noto Sans',
       } });
       try {
         const rendered = image.render();

@@ -2,6 +2,7 @@ import catalogConfig from "../skills.json" with { type: "json" };
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { Script } from 'node:vm';
 import worker from '../index.mjs';
 import limits from '../config.mjs';
 import gc from '@gamechanger-finance/gc';
@@ -271,19 +272,10 @@ test('archive helpers round trip virtual files with bounded expansion', async ()
   assert.equal(Buffer.from(restored.structuredContent.files['max.txt'].text, 'base64').toString(), original);
 });
 
-test('HTML outputs escape script-breaking source and reject raw template overrides and path-based QR assets', async () => {
+test('authoring rejects raw template overrides and path-based QR assets', async () => {
   const env = { GC_RUNNER: runNode };
   const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy, env);
-  const marker = '</script><span id="test-marker">';
-  const input = JSON.stringify({ type: 'script', title: marker, run: { address: { type: 'getCurrentAddress' } } });
-  for (const format of ['html', 'html_zero', 'react']) {
-    const snippet = await tool('gcscript_snippet_' + format, { input, snippetArgs: { title: marker } });
-    const source = snippet.structuredContent?.output;
-    assert.equal(typeof source, 'string', JSON.stringify(snippet));
-    assert(!source.includes(marker));
-    assert(source.includes('\\u003c/script'));
-    assert(source.includes('&lt;/script&gt;'));
-  }
+  const input = JSON.stringify({ type: 'script', run: { address: { type: 'getCurrentAddress' } } });
   const remoteStyle = await tool('gcscript_encode_qr', { input, styles: '{"logo":"file:///fixture.png"}' });
   assert.equal(remoteStyle.isError, true);
   const rawOverride = await tool('gcscript_snippet_html', { input, snippetArgs: { defaultIntents: 'not an allowed override' } });
@@ -365,18 +357,22 @@ test('GC URL and QR transports preserve custom placeholders and query parameters
   assert.equal(productionUrl.searchParams.get('ref'), 'addr1example');
 });
 
-test('snippets preserve stable app identity and correctly format links and callbacks', async () => {
-  const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy, { GC_RUNNER: runNode });
+test('MCP snippets preserve the GC output and support file delivery', async () => {
   const input = JSON.stringify({ type: 'script', title: 'A & B', run: { account: { type: 'getCurrentAddress' } } });
-  for (const name of ['gcscript_snippet_html', 'gcscript_snippet_react']) {
-    const result = await tool(name, { input });
-    assert.match(result.structuredContent?.output ?? '', /id: 'gc-dapp-a-b'/);
+  for (const format of ['button', 'html', 'html-zero', 'react', 'express']) {
+    const options = { input, apiVersion: '2', network: 'preprod', encoding: 'gzip',
+      snippetArgs: { title: 'A & B', buttonText: 'Open GameChanger' } };
+    const raw = await gc.snippet[format](options);
+    const expected = raw.startsWith('data:') ? new TextDecoder().decode(gc.utils.dataURIToBuffer(raw)) : raw;
+    const actual = await executeGc({ operation: 'snippet.' + format, options, bounds: limits }, gc);
+    assert.equal(actual.output, expected, format);
+    if (format === 'html' || format === 'html-zero') {
+      for (const [, attributes, source] of actual.output.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+        if (!/\b(?:src|type)\s*=/i.test(attributes)) assert.doesNotThrow(() => new Script(source));
+      }
+    }
   }
-  const button = await tool('gcscript_snippet_button', { input, urlPattern: 'https://example.test/{gcscript}?first=1&second=2' });
-  assert.match(button.structuredContent?.output ?? '', /first=1&amp;second=2/);
-  const express = await tool('gcscript_snippet_express', { input });
-  assert.match(express.structuredContent?.output ?? '', /maxOutputLength:/);
-  assert.match(express.structuredContent?.output ?? '', /app\.listen\(port, host,/);
+  const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy, { GC_RUNNER: runNode });
   const attachment = await tool('gcscript_snippet_html_zero', { input, delivery: 'file' });
   assert.equal(attachment.structuredContent.filename, 'index.html');
   assert.equal(attachment.content[0].resource.mimeType, 'text/plain');
