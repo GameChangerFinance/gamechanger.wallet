@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Enable pnpm for the nested Studio build
+        run: corepack enable pnpm
       - run: corepack pnpm install --frozen-lockfile --ignore-scripts
         working-directory: docusaurus
       - run: corepack pnpm build
