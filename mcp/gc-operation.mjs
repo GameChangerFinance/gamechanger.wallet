@@ -1,6 +1,6 @@
 import { checkPathConflicts, pathParts } from './virtual-path.mjs';
 
-// Run the official Node library in an isolated worker thread.
+// Execute the same GC operations across the supported runtimes.
 export async function executeGc({ operation, options, bounds }, library) {
   const { input, files, ...params } = options;
   if (params.build) {
@@ -84,8 +84,13 @@ export async function executeGc({ operation, options, bounds }, library) {
       if (cursor !== end) throw Error('Invalid ZIP directory length.');
     } else {
       const chunks = [];
-      await expandedSize(data, 'gzip', bounds.projectBytes + bounds.fileCount * 1024 + 1024, chunks);
-      const tar = library.utils.Buffer.concat(chunks);
+      const expandedBytes = await expandedSize(data, 'gzip', bounds.projectBytes + bounds.fileCount * 1024 + 1024, chunks);
+      const tar = new Uint8Array(expandedBytes);
+      let position = 0;
+      for (const chunk of chunks) {
+        tar.set(chunk, position);
+        position += chunk.byteLength;
+      }
       const field = (offset, length) => {
         const raw = tar.subarray(offset, offset + length);
         const end = raw.indexOf(0);
@@ -138,7 +143,8 @@ export async function executeGc({ operation, options, bounds }, library) {
       effectiveCodec = 'msg';
     }
     if (method === 'decoder' && (effectiveCodec === 'gzip' || (effectiveCodec === 'msg' && payload.startsWith('1-')))) {
-      await expandedSize(new Uint8Array(library.utils.Buffer.from(effectiveCodec === 'msg' ? payload.slice(2) : payload, 'base64url')), 'gzip', bounds.projectBytes);
+      const compressed = (effectiveCodec === 'msg' ? payload.slice(2) : payload).replace(/-/g, '+').replace(/_/g, '/');
+      await expandedSize(new Uint8Array(library.utils.Buffer.from(compressed, 'base64')), 'gzip', bounds.projectBytes);
     }
     return { output: await library.encodings[effectiveCodec][method](method === 'encoder' ? JSON.parse(payload) : payload, params) };
   }

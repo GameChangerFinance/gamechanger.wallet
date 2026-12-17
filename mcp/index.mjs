@@ -131,36 +131,16 @@ class GameChangerMcpServer extends McpDocsServer {
 }
 
 const servers = new WeakMap();
-const defaultServer = new GameChangerMcpServer(() => { throw Error('The authoring runtime is unavailable on this deployment.'); });
+const defaultServer = new GameChangerMcpServer(async job => {
+  const { runGc } = await import('./gc-worker.mjs');
+  return runGc(job);
+});
 
 function getServer(env) {
-  const loader = env?.GC_LOADER;
-  const dependency = loader ?? env?.GC_RUNNER;
-  if (!dependency) return defaultServer;
-  if (!servers.has(dependency)) {
-    servers.set(dependency, new GameChangerMcpServer(loader ? job => runIsolated(loader, job) : dependency));
-  }
-  return servers.get(dependency);
-}
-
-async function runIsolated(loader, job) {
-  const modules = Object.fromEntries(Object.entries(toolchain.modules).map(([name, js]) => [name, { js }]));
-  if (toolchain.qrWasm && (job.operation === 'encode.qr' || job.operation === 'encodings.qr.encoder')) {
-    modules['qr.wasm'] = { wasm: Uint8Array.from(atob(toolchain.qrWasm), char => char.charCodeAt(0)).buffer };
-  }
-  const isolate = loader.load({
-    compatibilityDate: '2026-11-15',
-    mainModule: 'gc-worker.mjs',
-    modules,
-    globalOutbound: null,
-  });
-  const response = await isolate.getEntrypoint().fetch(new Request('https://gc.internal/execute', {
-    method: 'POST', body: JSON.stringify(job),
-    signal: AbortSignal.timeout(limits.executionMs),
-  }));
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error);
-  return result;
+  const runner = env?.GC_RUNNER;
+  if (!runner) return defaultServer;
+  if (!servers.has(runner)) servers.set(runner, new GameChangerMcpServer(runner));
+  return servers.get(runner);
 }
 
 async function readBody(request) {
@@ -262,7 +242,7 @@ export default {
       }
       if (request.method === 'GET') Object.assign(payload, displayInfo, {
         version: branding.version, documentationRevision: artifact.manifest.version, ...versions, snapshot,
-        authoringRuntime: env?.GC_LOADER ? 'cloudflare-dynamic-worker' : env?.GC_RUNNER ? 'isolated-runner' : 'unconfigured',
+        authoringRuntime: env?.GC_RUNNER ? 'isolated-runner' : 'standard-worker',
       });
       const responseHeaders = new Headers(response.headers);
       responseHeaders.delete('Content-Length');

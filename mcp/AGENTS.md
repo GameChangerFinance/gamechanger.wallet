@@ -16,14 +16,14 @@ of tADA and tokens.
 
 ## Rules and anchors
 
-- **Runtime.** Cloudflare Workers is the primary deployment and runs GC in
-  Dynamic Workers. Netlify and Vercel are optional deployments that use the
+- **Runtime.** Cloudflare Workers Free is the primary deployment and runs GC
+  inside the standard Worker. Netlify and Vercel are optional deployments that use the
   shared MCP handler and one disposable Node worker thread per authoring call.
   Use the same official GC library and packaged snapshot on every provider.
   Do not add a separate origin, browser, or external execution service.
 - **Security and Isolation.** Keep one request from altering the code, files, or state used
-  by later requests. Use provider-native memory isolation for GC library, Studio
-  and other operations. Keep inputs and outputs in RAM, with an in-memory virtual
+  by later requests. Keep shared snapshots read-only and keep all request
+  data in RAM, with an in-memory virtual
   filesystem for build and validate. Keep snapshots read-only and isolate tool
   failures from documentation, discovery, and other calls. 
   Don't affect fast response time while applying this level of security.

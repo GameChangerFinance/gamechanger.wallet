@@ -70,7 +70,7 @@ export async function configure(gc) {
 ` },
     external: ['./qr.wasm'], bundle: true, write: false, format: 'esm', platform: 'browser',
   });
-  return { source: output.text, wasm: wasm.toString('base64') };
+  return { source: output.text, wasm };
 }
 
 function parseSchema(variant, content, url, source) {
@@ -142,7 +142,7 @@ export async function buildToolchain(directory, studio, artifact, guideUrl) {
   const plugin = path.resolve(path.dirname(require.resolve('docusaurus-plugin-mcp-server')), '..', 'package.json');
   const { version: docsPluginVersion } = JSON.parse(await fs.readFile(plugin, 'utf8'));
   const sourceFiles = ['authoring-tools.mjs', 'config.mjs', 'gc-operation.mjs', 'gc-worker.mjs', 'index.mjs',
-    'package.json', 'pnpm-lock.yaml', 'schema-tools.mjs', 'server.json', 'virtual-path.mjs'];
+    'package.json', 'pnpm-lock.yaml', 'schema-tools.mjs', 'server.json', 'toolchain-build.mjs', 'virtual-path.mjs'];
   const runtime = {};
   for (const name of sourceFiles) runtime[name] = digest(await fs.readFile(new URL(name, import.meta.url)));
   const repositories = {
@@ -156,12 +156,13 @@ export async function buildToolchain(directory, studio, artifact, guideUrl) {
   const modules = {
     'gc-library.mjs': await fs.readFile(path.join(library, 'dist/browser.runtime.js'), 'utf8'),
   };
-  for (const name of ['gc-worker.mjs', 'gc-operation.mjs', 'virtual-path.mjs']) {
-    modules[name] = await fs.readFile(new URL(name, import.meta.url), 'utf8');
-  }
   const qr = await qrRuntime();
   Object.assign(modules, await standaloneValidators(schemas));
   modules['qr-runtime.mjs'] = qr.source;
+  const gcDirectory = path.join(directory, 'gc');
+  await fs.mkdir(gcDirectory, { recursive: true });
+  await Promise.all(Object.entries({ ...modules, 'qr.wasm': qr.wasm }).map(([name, contents]) =>
+    fs.writeFile(path.join(gcDirectory, name), contents)));
   const hashes = {
     docs: digest(stableJson(artifact.docs)),
     skills: digest(stableJson(artifact.skills ?? null)),
@@ -177,5 +178,5 @@ export async function buildToolchain(directory, studio, artifact, guideUrl) {
     hash: digest(stableJson(hashes)), algorithm: 'sha256', hashes, repositories, docsPluginVersion,
     schemaSource: { mode: schemaSource, ...(schemaSource === 'bundled' ? { retrieved: schemaSnapshot.retrieved } : {}) },
   };
-  await fs.writeFile(path.join(directory, 'toolchain.json'), JSON.stringify({ gcVersion, schemas, studio, snapshot, guide, modules, qrWasm: qr.wasm }));
+  await fs.writeFile(path.join(directory, 'toolchain.json'), JSON.stringify({ gcVersion, schemas, studio, snapshot, guide }));
 }

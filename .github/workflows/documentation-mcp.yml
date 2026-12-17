@@ -53,6 +53,7 @@ jobs:
           path: |
             mcp/.generated/bundle.json
             mcp/.generated/toolchain.json
+            mcp/.generated/gc/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

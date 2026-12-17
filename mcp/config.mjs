@@ -21,8 +21,6 @@ export default Object.freeze({
   schemaFetchMs: 20_000,
   executionMs: 25_000,
   concurrentExecutions: 4,
-  // Keep imported GC processes ready. Every process exits after one job.
-  standbyExecutions: 2,
   // Matches Studio's published inline decoder limits. Long URLs may still be
   // subject to shorter limits in individual browsers, clients, or proxies.
   studioEncodedBytes: 2 * 1024 * 1024,

@@ -99,10 +99,10 @@ schema snapshots fetched at build time. Build and validation accept only input
 text and virtual project files. Artifact generation can build JSONC and
 produce its requested output in the same call.
 
-Cloudflare executes GC operations in one-off Dynamic Workers with no outbound
-network or inherited bindings. The build packages the official GC JavaScript
-module and the operation code. Local Node tests also exercise the native GC
-implementation to distinguish library behavior from Workers compatibility.
+Cloudflare Free runs authoring inside the standard Worker using precompiled
+validators and the bundled QR renderer. Requests share the Worker isolate.
+Project files and inputs stay in memory. Cloudflare enforces the account's CPU
+and memory limits. Local Node tests also exercise the native GC implementation.
 
 ### Bundled GC library
 
@@ -155,9 +155,8 @@ the pinned dependencies, builds Docusaurus, fetches the official skill sources,
 tests the snapshot, and deploys the Worker for the connected branch. GitHub
 Pages continues to serve the documentation.
 
-Enable the Worker Loader binding in the Cloudflare account. An authoring
-failure returns a tool error while documentation and schema search remain
-available.
+The Worker deploys on Cloudflare Free with the complete tool catalog.
+Check the deployment's CPU metrics when testing large projects and QR outputs.
 
 ### Deploy from GitHub Actions instead
 

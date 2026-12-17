@@ -179,7 +179,28 @@ test('discovery keeps skill descriptions in the catalog and out of server instru
   }
 });
 
-test('authoring resolves min and full fragments and uses the isolated GC library for build and Studio links', async () => {
+test('the standard runtime reuses validators safely across concurrent calls', async () => {
+  const validate = (variant, run) => rpc('tools/call', {
+    name: 'gcscript_validate_file',
+    arguments: { variant, input: JSON.stringify({ type: 'script', run }) },
+  }, legacy);
+  const valid = { address: { type: 'getCurrentAddress' } };
+  const requests = ['min', 'full'].flatMap(variant => [
+    validate(variant, valid), validate(variant, {}),
+  ]);
+  const results = await Promise.all(requests);
+  assert.deepEqual(results.map(result => result.structuredContent?.report.isValid), [true, false, true, false]);
+});
+
+test('the standard runtime decodes its own gzip UDC URLs', async () => {
+  const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy);
+  const script = { type: 'script', run: { address: { type: 'getCurrentAddress' } } };
+  const encoded = await tool('gcscript_encode_url', { input: JSON.stringify(script), encoding: 'gzip' });
+  const decoded = await tool('gcscript_decode_url', { input: encoded.structuredContent.output });
+  assert.deepEqual(decoded.structuredContent?.output, script, JSON.stringify(decoded));
+});
+
+test('authoring resolves min and full fragments and uses GC lib for build and Studio links', async () => {
   const env = { GC_RUNNER: runNode };
   const tool = (name, args, version = legacy) => rpc('tools/call', { name, arguments: args }, version, env);
   for (const variant of ['min', 'full']) {
@@ -228,8 +249,7 @@ test('authoring resolves min and full fragments and uses the isolated GC library
 });
 
 test('archive helpers round trip virtual files with bounded expansion', async () => {
-  const env = { GC_RUNNER: runNode };
-  const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy, env);
+  const tool = (name, args) => rpc('tools/call', { name, arguments: args }, legacy);
   for (const format of ['zip', 'tar_gz']) {
     const archive = await tool('gcscript_virtual_filesystem_to_' + format, { files: { 'sub/test.txt': { text: 'Hello' } } });
     const result = await tool('gcscript_' + format + '_to_virtual_filesystem', { input: archive.structuredContent?.output });
@@ -370,8 +390,8 @@ test('one info endpoint reports snapshot fingerprints and tool revisions', async
   assert.equal(result.structuredContent.snapshot.hash, info.snapshot.hash);
 });
 
-test('a failed isolate leaves schema search available in the same batch', async () => {
-  const env = { GC_LOADER: { load() { throw Error('Fixture isolate unavailable.'); } } };
+test('a failed authoring operation leaves schema search available in the same batch', async () => {
+  const env = { GC_RUNNER() { throw Error('Fixture authoring unavailable.'); } };
   const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
   const call = { jsonrpc: '2.0', id: 1, method: 'tools/call',
     params: { name: 'gcscript_encode_url', arguments: { input: '{}' } } };
