@@ -7,12 +7,30 @@ import limits from '../config.mjs';
 import gc from '@gamechanger-finance/gc';
 import { executeGc } from '../gc-operation.mjs';
 import artifact from '../.generated/bundle.json' with { type: 'json' };
+import { loadSchemas } from '../toolchain-build.mjs';
 
 const runNode = job => executeGc(job, gc);
 const endpoint = 'https://mcp-fixture.test/mcp';
 const clientInfo = { name: 'gcscript-mcp-test', version: '1' };
 const legacy = '2025-11-25';
 const modern = '2026-07-28';
+
+test('an HTML response from the schema host falls back to the verified pair', async () => {
+  const calls = [];
+  const schemas = await loadSchemas({ local: '', async request(url, options) {
+    calls.push(url);
+    assert.equal(options.headers.Accept, 'application/json');
+    if (url.endsWith('.min')) return new Response('<!DOCTYPE html>', {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+    return new Response('{"api.json":{},"lang.json":{}}', { headers: { 'Content-Type': 'application/json' } });
+  } });
+  assert.equal(calls.length, 2);
+  assert.equal(schemas.min.source, 'bundled');
+  assert.equal(schemas.full.source, 'bundled');
+  assert.ok(schemas.min.documents['api.json']);
+  assert.ok(schemas.full.documents['lang.json']);
+});
 
 async function rpc(method, params, version, env) {
   const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };

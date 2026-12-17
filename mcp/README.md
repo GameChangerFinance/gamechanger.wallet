@@ -121,6 +121,13 @@ and SHA-256 fingerprints for docs, skills, both schema variants, and runtime
 sources. In an MCP client, `gcscript_capabilities` also includes the tool-to-GC
 method mapping and the same snapshot hash.
 
+Builds fetch both schemas from GameChanger Wallet. If either download fails or
+returns an invalid document, the build logs the failure and uses the verified
+pair in `schema-snapshot/`. Check `snapshot.schemaSource` for the source mode
+and the download date of the bundled pair. To refresh the bundled copy, save
+both official JSON responses and update their SHA-256 values and download date
+in `schema-snapshot/manifest.json`.
+
 Use `network: "mainnet"` for production UDC output or `"preprod"` for testnet.
 The URL and QR tools expose `refAddress`, network routing, encoding, and custom
 URL patterns. PNG QR output uses MCP's native image block. Text snippets are

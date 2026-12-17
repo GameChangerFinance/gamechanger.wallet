@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import limits from './config.mjs';
+import schemaSnapshot from './schema-snapshot/manifest.json' with { type: 'json' };
 import { buildSchemaIndex } from './schema-tools.mjs';
 
 const require = createRequire(import.meta.url);
@@ -72,50 +73,72 @@ export async function configure(gc) {
   return { source: output.text, wasm: wasm.toString('base64') };
 }
 
+function parseSchema(variant, content, url, source) {
+  if (content.length > limits.schemaBuildBytes) throw Error(variant + ' schema exceeds the build size limit.');
+  let documents;
+  try {
+    documents = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(content));
+  } catch (cause) {
+    throw Error(variant + ' schema is not valid UTF-8 JSON.', { cause });
+  }
+  if (!documents?.['api.json'] || !documents?.['lang.json']) throw Error('Unexpected official schema shape: ' + variant);
+  return { url, source, revision: digest(content), documents, index: buildSchemaIndex(documents) };
+}
+
+async function downloadSchema(variant, url, request) {
+  const response = await request(url, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(limits.schemaFetchMs),
+    redirect: 'error',
+  });
+  const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (!response.ok || !response.body || type === 'text/html' || type === 'application/xhtml+xml') {
+    await response.body?.cancel();
+    throw Error(variant + ' schema returned HTTP ' + response.status + ' (' + (type ?? 'unknown content type') + ').');
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limits.schemaBuildBytes) {
+        await reader.cancel();
+        throw Error(variant + ' schema exceeds the build size limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, size);
+}
+
+export async function loadSchemas({ local = process.env.MCP_SCHEMA_DIR, request = fetch } = {}) {
+  const entries = Object.entries(limits.schemaUrls);
+  const load = async (source, read) => Object.fromEntries(await Promise.all(entries.map(async ([variant, url]) => [
+    variant, parseSchema(variant, await read(variant, url), url, source),
+  ])));
+  if (local) return load('local', variant => fs.readFile(path.join(local, variant + '.json')));
+  try {
+    return await load('live', (variant, url) => downloadSchema(variant, url, request));
+  } catch (error) {
+    console.warn('[MCP] Official schema download failed. Using the verified min/full snapshot from ' +
+      schemaSnapshot.retrieved + '. ' + (error instanceof Error ? error.message : 'Unknown error'));
+    return load('bundled', async variant => {
+      const content = await fs.readFile(new URL('schema-snapshot/' + variant + '.json', import.meta.url));
+      if (digest(content) !== schemaSnapshot.sha256[variant]) throw Error('Bundled schema checksum mismatch: ' + variant);
+      return content;
+    });
+  }
+}
+
 export async function buildToolchain(directory, studio, artifact, guideUrl) {
   const library = path.dirname(require.resolve('@gamechanger-finance/gc/package.json'));
   const { version: gcVersion } = JSON.parse(await fs.readFile(path.join(library, 'package.json'), 'utf8'));
-  const schemas = {};
-  for (const [variant, url] of Object.entries(limits.schemaUrls)) {
-    const local = process.env.MCP_SCHEMA_DIR;
-    let content;
-    if (local) {
-      try {
-        content = await fs.readFile(path.join(local, variant + '.json'), 'utf8');
-      } catch (cause) {
-        throw Error('Could not read the local ' + variant + ' schema snapshot.', { cause });
-      }
-    } else {
-      let response;
-      try {
-        response = await fetch(url, { signal: AbortSignal.timeout(limits.schemaFetchMs), redirect: 'error' });
-      } catch (cause) {
-        throw Error('Could not download the official ' + variant + ' schema snapshot.', { cause });
-      }
-      if (!response.ok) throw Error('Official schema unavailable: ' + variant);
-      const reader = response.body.getReader();
-      const chunks = [];
-      let size = 0;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > limits.schemaBuildBytes) {
-          await reader.cancel();
-          throw Error('Official schema exceeds the build size limit: ' + variant);
-        }
-        chunks.push(value);
-      }
-      content = Buffer.concat(chunks, size).toString('utf8');
-    }
-    if (Buffer.byteLength(content) > limits.schemaBuildBytes) throw Error('Schema exceeds the build size limit: ' + variant);
-    let documents;
-    try { documents = JSON.parse(content); }
-    catch (cause) { throw Error('The ' + variant + ' schema snapshot is not valid JSON.', { cause }); }
-    if (!documents['api.json'] || !documents['lang.json']) throw Error('Unexpected official schema shape: ' + variant);
-    const revision = digest(content);
-    schemas[variant] = { url, revision, documents, index: buildSchemaIndex(documents) };
-  }
+  const schemas = await loadSchemas();
   const plugin = path.resolve(path.dirname(require.resolve('docusaurus-plugin-mcp-server')), '..', 'package.json');
   const { version: docsPluginVersion } = JSON.parse(await fs.readFile(plugin, 'utf8'));
   const sourceFiles = ['authoring-tools.mjs', 'config.mjs', 'gc-operation.mjs', 'gc-worker.mjs', 'index.mjs',
@@ -149,6 +172,10 @@ export async function buildToolchain(directory, studio, artifact, guideUrl) {
     workerModules: digest(stableJson(modules)),
     qrWasm: digest(qr.wasm),
   };
-  const snapshot = { hash: digest(stableJson(hashes)), algorithm: 'sha256', hashes, repositories, docsPluginVersion };
+  const schemaSource = schemas.min.source;
+  const snapshot = {
+    hash: digest(stableJson(hashes)), algorithm: 'sha256', hashes, repositories, docsPluginVersion,
+    schemaSource: { mode: schemaSource, ...(schemaSource === 'bundled' ? { retrieved: schemaSnapshot.retrieved } : {}) },
+  };
   await fs.writeFile(path.join(directory, 'toolchain.json'), JSON.stringify({ gcVersion, schemas, studio, snapshot, guide, modules, qrWasm: qr.wasm }));
 }
