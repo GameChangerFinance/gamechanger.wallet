@@ -17,7 +17,7 @@ of tADA and tokens.
 ## Rules and anchors
 
 - **Runtime.** Cloudflare Workers Free is the primary deployment and runs GC
-  inside the standard Worker. Netlify and Vercel are optional deployments that use the
+  inside SQLite-backed Durable Objects without storing request data. Netlify and Vercel are optional deployments that use the
   shared MCP handler and one disposable Node worker thread per authoring call.
   Use the same official GC library and packaged snapshot on every provider.
   Do not add a separate origin, browser, or external execution service.

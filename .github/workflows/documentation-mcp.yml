@@ -31,9 +31,11 @@ jobs:
         working-directory: mcp
       - run: corepack pnpm audit --audit-level moderate
         working-directory: mcp
-      - run: corepack pnpm build
+      - name: Verify official schemas and build the MCP snapshot
+        run: corepack pnpm build
         working-directory: mcp
         env:
+          MCP_SCHEMA_MODE: live
           MCP_FETCH_SKILLS: 'true'
       - run: corepack pnpm test
         working-directory: mcp

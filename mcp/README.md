@@ -99,8 +99,10 @@ schema snapshots fetched at build time. Build and validation accept only input
 text and virtual project files. Artifact generation can build JSONC and
 produce its requested output in the same call.
 
-Cloudflare Free runs authoring inside the standard Worker using precompiled
-validators and the bundled QR renderer. Requests share the Worker isolate.
+Cloudflare Free processes MCP POSTs in SQLite-backed Durable Objects using
+precompiled validators and the bundled QR renderer. The runtime does not use
+Durable Object storage. The Worker applies the general rate limit before
+forwarding a request, and the object applies the authoring quota per operation.
 Project files and inputs stay in memory. Cloudflare enforces the account's CPU
 and memory limits. Local Node tests also exercise the native GC implementation.
 
@@ -121,7 +123,8 @@ and SHA-256 fingerprints for docs, skills, both schema variants, and runtime
 sources. In an MCP client, `gcscript_capabilities` also includes the tool-to-GC
 method mapping and the same snapshot hash.
 
-Builds fetch both schemas from GameChanger Wallet. If either download fails or
+GitHub Actions fetches both schemas from GameChanger Wallet and packages them
+with the Worker. If either download fails or
 returns an invalid document, the build logs the failure and uses the verified
 pair in `schema-snapshot/`. Check `snapshot.schemaSource` for the source mode
 and the download date of the bundled pair. To refresh the bundled copy, save
@@ -137,7 +140,9 @@ identify bytes in that response. The server has no artifact hosting route.
 
 ## Deploy to Cloudflare
 
-Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
+For schema refreshes on every build, use the GitHub Actions deployment below.
+For direct deployment with the verified schema copy checked into the repository,
+use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
 to deploy the MCP from GitHub. Start with staging.
 
 1. In **Workers & Pages → Create application → From Git repository**,
@@ -158,7 +163,7 @@ Pages continues to serve the documentation.
 The Worker deploys on Cloudflare Free with the complete tool catalog.
 Check the deployment's CPU metrics when testing large projects and QR outputs.
 
-### Deploy from GitHub Actions instead
+### Deploy from GitHub Actions with refreshed schemas
 
 Enable the repository variable `MCP_DEPLOY_WITH_GITHUB_ACTIONS=true` only when
 Workers Builds is disconnected. In GitHub, configure `mcp-staging` for
@@ -166,7 +171,8 @@ Workers Builds is disconnected. In GitHub, configure `mcp-staging` for
 `CLOUDFLARE_ACCOUNT_ID` variable and the `CLOUDFLARE_API_TOKEN` secret with
 [Workers deployment access](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/).
 The **Documentation MCP** workflow always builds and tests the snapshot on its
-configured triggers.
+configured triggers. The deploy job uploads that artifact directly and does
+not fetch schemas from Cloudflare.
 
 To show MCP client setup in the **Open in Claude** dropdown, set
 `DOCS_MCP_URL` to the verified production HTTPS endpoint, including `/mcp`.

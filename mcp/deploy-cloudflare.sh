@@ -23,6 +23,6 @@ if [ "${WRANGLER_CI_OVERRIDE_NAME:-$worker}" != "$worker" ]; then
   exit 1
 fi
 
-sh mcp/build-provider.sh
+MCP_SCHEMA_MODE=bundled sh mcp/build-provider.sh
 cd mcp
 exec corepack pnpm run deploy "$@"

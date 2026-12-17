@@ -171,6 +171,13 @@ async function readBody(request) {
   }
 }
 
+export async function checkRequestRate(request, limiter) {
+  if (!limiter) return;
+  const key = request.headers.get('CF-Connecting-IP') ?? 'unknown-client';
+  const { success } = await limiter.limit({ key });
+  if (!success) return new Response('Too many requests', { status: 429, headers });
+}
+
 export default {
   async fetch(request, env, context) {
     const pathname = new URL(request.url).pathname;
@@ -179,11 +186,8 @@ export default {
     if (request.method === 'GET' && request.headers.get('accept')?.includes('text/event-stream')) {
       return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST, OPTIONS' } });
     }
-    if (env?.MCP_RATE_LIMIT) {
-      const key = request.headers.get('CF-Connecting-IP') ?? 'unknown-client';
-      const { success } = await env.MCP_RATE_LIMIT.limit({ key });
-      if (!success) return new Response('Too many requests', { status: 429, headers });
-    }
+    const rejected = await checkRequestRate(request, env?.MCP_RATE_LIMIT);
+    if (rejected) return rejected;
     let method;
     let message;
     if (request.method === 'POST') {
@@ -242,7 +246,7 @@ export default {
       }
       if (request.method === 'GET') Object.assign(payload, displayInfo, {
         version: branding.version, documentationRevision: artifact.manifest.version, ...versions, snapshot,
-        authoringRuntime: env?.GC_RUNNER ? 'isolated-runner' : 'standard-worker',
+        authoringRuntime: env?.MCP_RUNTIME ? 'cloudflare-durable-object' : env?.GC_RUNNER ? 'isolated-runner' : 'standard-worker',
       });
       const responseHeaders = new Headers(response.headers);
       responseHeaders.delete('Content-Length');

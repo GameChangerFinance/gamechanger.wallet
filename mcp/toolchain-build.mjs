@@ -116,22 +116,27 @@ async function downloadSchema(variant, url, request) {
   return Buffer.concat(chunks, size);
 }
 
-export async function loadSchemas({ local = process.env.MCP_SCHEMA_DIR, request = fetch } = {}) {
+export async function loadSchemas({
+  local = process.env.MCP_SCHEMA_DIR, mode = process.env.MCP_SCHEMA_MODE ?? 'live', request = fetch,
+} = {}) {
   const entries = Object.entries(limits.schemaUrls);
   const load = async (source, read) => Object.fromEntries(await Promise.all(entries.map(async ([variant, url]) => [
     variant, parseSchema(variant, await read(variant, url), url, source),
   ])));
   if (local) return load('local', variant => fs.readFile(path.join(local, variant + '.json')));
+  const bundled = () => load('bundled', async variant => {
+    const content = await fs.readFile(new URL('schema-snapshot/' + variant + '.json', import.meta.url));
+    if (digest(content) !== schemaSnapshot.sha256[variant]) throw Error('Bundled schema checksum mismatch: ' + variant);
+    return content;
+  });
+  if (mode === 'bundled') return bundled();
+  if (mode !== 'live') throw Error('MCP_SCHEMA_MODE must be live or bundled.');
   try {
     return await load('live', (variant, url) => downloadSchema(variant, url, request));
   } catch (error) {
     console.warn('[MCP] Official schema download failed. Using the verified min/full snapshot from ' +
       schemaSnapshot.retrieved + '. ' + (error instanceof Error ? error.message : 'Unknown error'));
-    return load('bundled', async variant => {
-      const content = await fs.readFile(new URL('schema-snapshot/' + variant + '.json', import.meta.url));
-      if (digest(content) !== schemaSnapshot.sha256[variant]) throw Error('Bundled schema checksum mismatch: ' + variant);
-      return content;
-    });
+    return bundled();
   }
 }
 
@@ -141,7 +146,7 @@ export async function buildToolchain(directory, studio, artifact, guideUrl) {
   const schemas = await loadSchemas();
   const plugin = path.resolve(path.dirname(require.resolve('docusaurus-plugin-mcp-server')), '..', 'package.json');
   const { version: docsPluginVersion } = JSON.parse(await fs.readFile(plugin, 'utf8'));
-  const sourceFiles = ['authoring-tools.mjs', 'config.mjs', 'gc-operation.mjs', 'gc-worker.mjs', 'index.mjs',
+  const sourceFiles = ['authoring-tools.mjs', 'cloudflare.mjs', 'config.mjs', 'gc-operation.mjs', 'gc-worker.mjs', 'index.mjs',
     'package.json', 'pnpm-lock.yaml', 'schema-tools.mjs', 'server.json', 'toolchain-build.mjs', 'virtual-path.mjs'];
   const runtime = {};
   for (const name of sourceFiles) runtime[name] = digest(await fs.readFile(new URL(name, import.meta.url)));

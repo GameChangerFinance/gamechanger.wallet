@@ -17,7 +17,7 @@ const modern = '2026-07-28';
 
 test('an HTML response from the schema host falls back to the verified pair', async () => {
   const calls = [];
-  const schemas = await loadSchemas({ local: '', async request(url, options) {
+  const schemas = await loadSchemas({ local: '', mode: 'live', async request(url, options) {
     calls.push(url);
     assert.equal(options.headers.Accept, 'application/json');
     if (url.endsWith('.min')) return new Response('<!DOCTYPE html>', {
@@ -30,6 +30,16 @@ test('an HTML response from the schema host falls back to the verified pair', as
   assert.equal(schemas.full.source, 'bundled');
   assert.ok(schemas.min.documents['api.json']);
   assert.ok(schemas.full.documents['lang.json']);
+});
+
+test('Cloudflare builds can verify the bundled pair without downloading schemas', async () => {
+  const schemas = await loadSchemas({ local: '', mode: 'bundled', request() {
+    assert.fail('Bundled mode must not contact the schema host.');
+  } });
+  for (const schema of Object.values(schemas)) {
+    assert.equal(schema.source, 'bundled');
+    assert.match(schema.revision, /^[a-f0-9]{64}$/);
+  }
 });
 
 async function rpc(method, params, version, env) {
