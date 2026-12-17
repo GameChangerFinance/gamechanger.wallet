@@ -1,0 +1,154 @@
+import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import limits from './config.mjs';
+import { buildSchemaIndex } from './schema-tools.mjs';
+
+const require = createRequire(import.meta.url);
+const buildDirectory = path.dirname(require.resolve('./package.json'));
+
+function stableJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+const digest = value => createHash('sha256').update(value).digest('hex');
+
+const { build } = require('esbuild');
+
+async function standaloneValidators(schemas) {
+  const Ajv = require('ajv').default;
+  const generate = require('ajv/dist/standalone').default;
+  const modules = {};
+  for (const [variant, { documents }] of Object.entries(schemas)) {
+    const ajv = new Ajv({ allErrors: true, logger: false, strict: false, verbose: true, inlineRefs: false, code: { source: true, esm: true } });
+    for (const [name, definition] of Object.entries(documents)) ajv.addSchema(definition, name);
+    const exports = Object.fromEntries(Object.keys(documents).map((name, index) => ['gcStandalone' + index, documents[name].$id ?? name]));
+    const sources = generate(ajv, exports);
+    const names = Object.keys(documents).map((name, index) => JSON.stringify(name) + ': gcStandalone' + index);
+    const bundled = await build({
+      stdin: { contents: sources + '\nexport default {' + names.join(',') + '};', resolveDir: buildDirectory },
+      bundle: true, write: false, format: 'esm', platform: 'browser',
+    });
+    modules['validators-' + variant + '.mjs'] = bundled.outputFiles[0].text;
+  }
+  return modules;
+}
+
+async function qrRuntime() {
+  const font = (await fs.readFile(new URL('use_modules/DejaVuSans.ttf', import.meta.url))).toString('base64');
+  const wasm = await fs.readFile(path.join(path.dirname(require.resolve('@resvg/resvg-wasm')), 'index_bg.wasm'));
+  const { outputFiles: [output] } = await build({
+    stdin: { resolveDir: buildDirectory, contents: `
+import { DOMImplementation, XMLSerializer } from '@xmldom/xmldom';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
+import wasm from './qr.wasm';
+export async function configure(gc) {
+  let initialized;
+  const font = Uint8Array.from(atob(${JSON.stringify(font)}), char => char.charCodeAt(0));
+  gc.utils.configureHeadlessQR({
+    document: new DOMImplementation().createDocument(null, null, null),
+    XMLSerializer,
+    async rasterize(svg) {
+      await (initialized ??= initWasm(wasm));
+      const image = new Resvg(svg, { font: {
+        fontBuffers: [font], loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans',
+      } });
+      try {
+        const rendered = image.render();
+        try { return Uint8Array.from(rendered.asPng()); }
+        finally { rendered.free(); }
+      } finally { image.free(); }
+    },
+  });
+}
+` },
+    external: ['./qr.wasm'], bundle: true, write: false, format: 'esm', platform: 'browser',
+  });
+  return { source: output.text, wasm: wasm.toString('base64') };
+}
+
+export async function buildToolchain(directory, studio, artifact, guideUrl) {
+  const library = path.dirname(require.resolve('@gamechanger-finance/gc/package.json'));
+  const { version: gcVersion } = JSON.parse(await fs.readFile(path.join(library, 'package.json'), 'utf8'));
+  const schemas = {};
+  for (const [variant, url] of Object.entries(limits.schemaUrls)) {
+    const local = process.env.MCP_SCHEMA_DIR;
+    let content;
+    if (local) {
+      try {
+        content = await fs.readFile(path.join(local, variant + '.json'), 'utf8');
+      } catch (cause) {
+        throw Error('Could not read the local ' + variant + ' schema snapshot.', { cause });
+      }
+    } else {
+      let response;
+      try {
+        response = await fetch(url, { signal: AbortSignal.timeout(limits.schemaFetchMs), redirect: 'error' });
+      } catch (cause) {
+        throw Error('Could not download the official ' + variant + ' schema snapshot.', { cause });
+      }
+      if (!response.ok) throw Error('Official schema unavailable: ' + variant);
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limits.schemaBuildBytes) {
+          await reader.cancel();
+          throw Error('Official schema exceeds the build size limit: ' + variant);
+        }
+        chunks.push(value);
+      }
+      content = Buffer.concat(chunks, size).toString('utf8');
+    }
+    if (Buffer.byteLength(content) > limits.schemaBuildBytes) throw Error('Schema exceeds the build size limit: ' + variant);
+    let documents;
+    try { documents = JSON.parse(content); }
+    catch (cause) { throw Error('The ' + variant + ' schema snapshot is not valid JSON.', { cause }); }
+    if (!documents['api.json'] || !documents['lang.json']) throw Error('Unexpected official schema shape: ' + variant);
+    const revision = digest(content);
+    schemas[variant] = { url, revision, documents, index: buildSchemaIndex(documents) };
+  }
+  const plugin = path.resolve(path.dirname(require.resolve('docusaurus-plugin-mcp-server')), '..', 'package.json');
+  const { version: docsPluginVersion } = JSON.parse(await fs.readFile(plugin, 'utf8'));
+  const sourceFiles = ['authoring-tools.mjs', 'config.mjs', 'gc-operation.mjs', 'gc-worker.mjs', 'index.mjs',
+    'package.json', 'pnpm-lock.yaml', 'schema-tools.mjs', 'server.json', 'virtual-path.mjs'];
+  const runtime = {};
+  for (const name of sourceFiles) runtime[name] = digest(await fs.readFile(new URL(name, import.meta.url)));
+  const repositories = {
+    documentation: { url: 'https://github.com/GameChangerFinance/gamechanger.wallet', revision: artifact.manifest.version },
+    gc: { url: 'https://github.com/GameChangerFinance/gamechanger', version: gcVersion },
+    studio: { revision: studio.revision, url: studio.url },
+    skills: artifact.extras?.['skill-sources.json'] ?? [],
+  };
+  const markdown = await fs.readFile(new URL('../docs/tools/agents.md', import.meta.url), 'utf8');
+  const guide = { markdown, url: guideUrl };
+  const modules = {
+    'gc-library.mjs': await fs.readFile(path.join(library, 'dist/browser.runtime.js'), 'utf8'),
+  };
+  for (const name of ['gc-worker.mjs', 'gc-operation.mjs', 'virtual-path.mjs']) {
+    modules[name] = await fs.readFile(new URL(name, import.meta.url), 'utf8');
+  }
+  const qr = await qrRuntime();
+  Object.assign(modules, await standaloneValidators(schemas));
+  modules['qr-runtime.mjs'] = qr.source;
+  const hashes = {
+    docs: digest(stableJson(artifact.docs)),
+    skills: digest(stableJson(artifact.skills ?? null)),
+    schema: Object.fromEntries(Object.entries(schemas).map(([variant, schema]) => [variant, schema.revision])),
+    runtime: digest(stableJson(runtime)),
+    guide: digest(markdown),
+    gcLibrary: digest(modules['gc-library.mjs']),
+    workerModules: digest(stableJson(modules)),
+    qrWasm: digest(qr.wasm),
+  };
+  const snapshot = { hash: digest(stableJson(hashes)), algorithm: 'sha256', hashes, repositories, docsPluginVersion };
+  await fs.writeFile(path.join(directory, 'toolchain.json'), JSON.stringify({ gcVersion, schemas, studio, snapshot, guide, modules, qrWasm: qr.wasm }));
+}

@@ -1,7 +1,7 @@
-import worker from '../../mcp/index.mjs';
+import handleMcp from '../../mcp/portable-handler.mjs';
 
 export default function handler(request, context) {
-  return worker.fetch(request, undefined, context);
+  return handleMcp(request, context);
 }
 
 export const config = {

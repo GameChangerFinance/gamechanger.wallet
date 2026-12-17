@@ -87,11 +87,12 @@ Users will be spending 1 tADA from the output + around 0.18 tADA for network fee
 >The fees, the outputs, everything is written in stone, once signed and submitted **it will not spend more nor less funds from a user balance randomly or by any means**. This is why we say Cardano transactions are deterministic.
 
 
-> **Production tip:** Set `"mode": "noWait"` on `submitTxs` so the user can
-> return to your app without waiting for the indexer in the wallet. Use the
-> transaction hash to check confirmation through a Cardano API from your app
-> before treating the payment as confirmed. Waiting in the wallet can be useful
-> during development. See the [Quick Start](quick-start.md) for a `noWait` example.
+> **Production tip:** Set `"mode": "noWait"` on `submitTxs` so the wallet can
+> continue as soon as the backend's Ogmios accepts the submission. Check
+> confirmation by transaction hash through a Cardano API from your app before
+> treating the payment as confirmed. During development, use `parallel` or
+> `sequential` if you want the wallet to wait for confirmation from Ogmios
+> and the indexer. See the [Quick Start](quick-start.md) for a `noWait` example.
 
 ## Multiple outputs
 

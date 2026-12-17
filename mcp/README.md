@@ -91,6 +91,43 @@ uses `local` as its documentation revision. Start a new Codex session and
 ask it to search for **NFT Minting Demo**, fetch its original GCScript example,
 and read `skill://gcscript-dsl/SKILL.md`.
 
+## Authoring tools
+
+See [Build and test with agents](../docs/tools/agents.md) for client workflows.
+The authoring tools use the official GC library and the current full and min
+schema snapshots fetched at build time. Build and validation accept only input
+text and virtual project files. Artifact generation can build JSONC and
+produce its requested output in the same call.
+
+Cloudflare executes GC operations in one-off Dynamic Workers with no outbound
+network or inherited bindings. The build packages the official GC JavaScript
+module and the operation code. Local Node tests also exercise the native GC
+implementation to distinguish library behavior from Workers compatibility.
+
+### Bundled GC library
+
+The MCP installs the GameChanger package from `use_modules/` using the frozen
+pnpm lockfile. Local builds, Cloudflare Workers Builds, and GitHub Actions use
+the same archive. The build generates validators from the official schema
+snapshots and embeds the licensed DejaVu Sans font and PNG rasterizer.
+
+To refresh the package, build and test the standard GC library targets in the
+local library checkout. Run `pnpm pack` there, place the resulting archive in
+`use_modules/`, and update the MCP file dependency, lockfile, and package
+provenance. See [package provenance](use_modules/README.md).
+
+Send a plain `GET /mcp` to inspect the deployed version, repository revisions,
+and SHA-256 fingerprints for docs, skills, both schema variants, and runtime
+sources. In an MCP client, `gcscript_capabilities` also includes the tool-to-GC
+method mapping and the same snapshot hash.
+
+Use `network: "mainnet"` for production UDC output or `"preprod"` for testnet.
+The URL and QR tools expose `refAddress`, network routing, encoding, and custom
+URL patterns. PNG QR output uses MCP's native image block. Text snippets are
+returned as source. Set `delivery: "file"` for a QR, archive, or snippet to
+receive an embedded MCP attachment with a filename. Embedded artifact URIs
+identify bytes in that response. The server has no artifact hosting route.
+
 ## Deploy to Cloudflare
 
 Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/)
@@ -111,6 +148,10 @@ the pinned dependencies, builds Docusaurus, fetches the official skill sources,
 tests the snapshot, and deploys the Worker for the connected branch. GitHub
 Pages continues to serve the documentation.
 
+Enable the Worker Loader binding in the Cloudflare account. An authoring
+failure returns a tool error while documentation and schema search remain
+available.
+
 ### Deploy from GitHub Actions instead
 
 Enable the repository variable `MCP_DEPLOY_WITH_GITHUB_ACTIONS=true` only when
@@ -122,8 +163,24 @@ The **Documentation MCP** workflow always builds and tests the snapshot on its
 configured triggers.
 
 To show MCP client setup in the **Open in Claude** dropdown, set
-`DOCS_MCP_URL` to the verified HTTPS endpoint, including `/mcp`, before
-building Docusaurus.
+`DOCS_MCP_URL` to the verified production HTTPS endpoint, including `/mcp`.
+Set it as a GitHub Actions repository variable for the **Documentation Pages**
+workflow or export it before a local Docusaurus build.
+
+### Alternative deployments on Netlify and Vercel
+
+Import this repository with its root directory unchanged. Use Node.js 24.
+Netlify reads `netlify.toml`. On Vercel select the **Other** framework preset
+and let `vercel.json` supply the build command and route. Connect clients to
+the deployment's HTTPS `/mcp` endpoint.
+
+Both providers build the same snapshot and use the same MCP handler. Each
+authoring call gets a disposable Node worker thread with an execution timeout
+and a per-instance concurrency limit. Netlify configures an IP rate limit on
+the function. Configure a rate limit for `/mcp` and `/api/mcp` in Vercel
+Firewall for public deployments. The providers' own request and response limits
+apply before the MCP limits. Use Cloudflare for the largest project and artifact
+payloads.
 
 ## Connect a client
 
@@ -147,23 +204,8 @@ setup instructions. **More options** includes Paperclip and n8n.
 - The Worker exposes documentation and examples as reference data. It has no wallet
   access. Retrieved source, comments, and links should be treated as untrusted input.
 - Cloudflare applies separate rate limits to production and staging. Clients that
-  exceed a limit receive HTTP 429 and can retry later.
+  exceed a limit receive HTTP 429 and can retry later. Authoring operations
+  count individually inside a legacy batch. Send large operations as individual
+  calls to get the full response budget.
 - An upstream MCP cache hint lets compatible clients reuse some responses briefly
   after a new snapshot is deployed.
-
-### Netlify and Vercel
-
-Connect the repository root as a separate MCP project and select Node.js 24.
-The provider config runs `sh mcp/build-provider.sh` to audit, build, and test
-the same commit-based documentation and skills snapshot as the Cloudflare
-deployment. Both providers expose `/mcp`. Documentation URLs still point to
-the official GitHub Pages site.
-
-- Netlify uses `netlify/functions/mcp.mjs` with a per-IP rate limit.
-- Vercel rewrites `/mcp` to `api/mcp.mjs`. Configure a Vercel Firewall rate
-  limit on both `/mcp` and `/api/mcp` before making the endpoint public. Use
-  the project settings to select a production branch and enable previews. Set
-  `ENABLE_EXPERIMENTAL_COREPACK=1` in the Vercel build environment.
-
-Point `DOCS_MCP_URL` at the HTTPS endpoint you choose. The Cloudflare deployment is
-independent of these optional provider projects.

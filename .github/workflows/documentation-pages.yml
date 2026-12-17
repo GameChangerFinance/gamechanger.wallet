@@ -32,6 +32,7 @@ jobs:
       - run: pnpm build
         env:
           GOOGLE_ANALYTICS_ID: ${{ vars.GOOGLE_ANALYTICS_ID }}
+          DOCS_MCP_URL: ${{ vars.DOCS_MCP_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docusaurus/build

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "sh mcp/build-provider.sh",
+  "buildCommand": "sh mcp/build-provider.sh portable",
   "outputDirectory": "mcp/.generated/public",
   "rewrites": [
     { "source": "/mcp", "destination": "/api/mcp" }

@@ -16,5 +16,8 @@ GITHUB_SHA=$(git rev-parse HEAD)
   corepack pnpm audit --audit-level moderate
   MCP_FETCH_SKILLS=true corepack pnpm build
   MCP_FETCH_SKILLS=true corepack pnpm test
+  if [ "${1:-}" = portable ]; then
+    node build-portable.mjs
+  fi
   mkdir -p .generated/public
 )

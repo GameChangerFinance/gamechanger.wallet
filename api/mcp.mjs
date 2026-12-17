@@ -1,4 +1,4 @@
-import worker from '../mcp/index.mjs';
+import handleMcp from '../mcp/portable-handler.mjs';
 
 export default {
   async fetch(request, context) {
@@ -6,7 +6,7 @@ export default {
     const canonical = url.pathname === '/api/mcp'
       ? new Request(new URL('/mcp', url), request)
       : request;
-    const response = await worker.fetch(canonical, undefined, context);
+    const response = await handleMcp(canonical, context);
     if (!response.body) return response;
     const headers = new Headers(response.headers);
     headers.delete('Content-Length');

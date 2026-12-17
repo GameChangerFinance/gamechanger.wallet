@@ -54,9 +54,9 @@ Let's create a payment request on user's wallets, anyone "connecting" or running
                 "{get('cache.build.txHex')}"
             ]
         },
-        // UX: In production, use `noWait` and check confirmation by transaction hash
-        // through a Cardano API in your app so users can leave the wallet sooner.
-        // Waiting in the wallet can be useful during development.
+        // In production, use `noWait` to continue when the backend's Ogmios accepts
+        // the submission. Check confirmation by hash through a Cardano API in your
+        // app. During development, use `parallel` or `sequential` to wait in the wallet.
         "submit":{
             "type": "submitTxs",
             "mode": "noWait",

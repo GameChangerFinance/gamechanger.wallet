@@ -1,5 +1,5 @@
 [build]
-  command = "sh mcp/build-provider.sh"
+  command = "sh mcp/build-provider.sh portable"
   publish = "mcp/.generated/public"
 
 [build.environment]

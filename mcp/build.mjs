@@ -6,6 +6,7 @@ import plugin, { LocalSearchIndexer } from 'docusaurus-plugin-mcp-server';
 import { inside } from '../docusaurus/scripts/paths.mjs';
 import { scriptMetadata } from '../docusaurus/scripts/core.mjs';
 import { loadOfficialSkills } from './official-skill.mjs';
+import { buildToolchain } from './toolchain-build.mjs';
 import branding from './server.json' with { type: 'json' };
 
 const project = fileURLToPath(new URL('../', import.meta.url));
@@ -96,6 +97,12 @@ export async function main(revision = process.env.GITHUB_SHA ?? 'local', skillCh
     artifact.manifest.docCount = records.length;
     const generated = await inside(feature, '.generated');
     await fs.mkdir(generated, { recursive: true });
+    await buildToolchain(generated, {
+      url: deployment.url + deployment.baseUrl + config.studio.bundle.mount + '/index.html',
+      parameter: config.studio.bundle.queryParameter,
+      projectVersion: config.studio.bundle.projectVersion,
+      revision: config.studio.bundle.revision,
+    }, artifact, deployment.url + routes.find(route => route.source === 'docs/tools/agents.md').url);
     const destination = await inside(feature, '.generated/bundle.json');
     const temporary = await inside(feature, '.generated/bundle.json.tmp');
     await fs.writeFile(temporary, JSON.stringify(artifact));
