@@ -2,3 +2,4 @@ overrides:
   "@gleanwork/mcp-config-schema>glob": 14.0.6
   "glob>minimatch": 11.0.10
   "css-what@6.2.2": 8.1.0
+  "domutils@3.2.2": 4.1.2
